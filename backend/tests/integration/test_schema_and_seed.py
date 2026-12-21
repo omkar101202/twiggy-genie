@@ -20,7 +20,7 @@ def test_check_constraints_match_models_exactly(engine):
         actual = set(c.execute(text(
             "SELECT k.conname FROM pg_constraint k JOIN pg_namespace n ON n.oid = k.connamespace "
             "WHERE k.contype = 'c' AND n.nspname = current_schema()")).scalars())
-    assert len(expected) == 45
+    assert len(expected) == 46  # 45 from 0001 + cart_items quantity <= 20 from 0002
     assert actual == expected, {"missing": sorted(expected - actual), "unexpected": sorted(actual - expected)}
 
 

@@ -6,7 +6,8 @@ import { cuisineIcon } from "../restaurants/cuisineIcon.js";
 const VEG_LABEL = { veg: "Veg", egg: "Egg", nonveg: "Non-veg" };
 
 // One dish: photo, name, price, details, and whether this user may order it (with the reason if not).
-export default function DishRow({ dish, cuisine }) {
+// action: optional control on the right, such as the Add button.
+export default function DishRow({ dish, cuisine, action = null }) {
   return (
     <li className="flex items-start gap-4 py-3">
       <FoodImage
@@ -24,9 +25,10 @@ export default function DishRow({ dish, cuisine }) {
         </p>
         {!dish.allowed && <p className="mt-1 text-xs text-red-700">Blocked: {dish.blocked_reason}</p>}
       </div>
-      <div className="text-right">
+      <div className="flex flex-col items-end gap-2 text-right">
         <p className="font-semibold">₹{dish.price}</p>
         {dish.allowed ? <Badge color="green">OK for you</Badge> : <Badge color="red">Blocked</Badge>}
+        {action}
       </div>
     </li>
   );

@@ -169,6 +169,7 @@ class CartItem(Base):
     __table_args__ = (
         UniqueConstraint("cart_id", "dish_id"),
         CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint("quantity <= 20", name="quantity_at_most_20"),  # migration 0002
     )
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     cart_id: Mapped[int] = mapped_column(ForeignKey("carts.id", ondelete="CASCADE"))

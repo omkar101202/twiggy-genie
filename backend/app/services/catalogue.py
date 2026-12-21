@@ -128,22 +128,28 @@ def dish_allergens(dish: Dish) -> list[str]:
     return sorted(set(allergen_rules.normalise(dish.allergens)) | set(dish.inferred_allergens))
 
 
-def _block_reason(dish: Dish, r: Restaurant, profile: Profile, terms: list[str]) -> str | None:
-    reasons = []
+def dish_problems(dish: Dish, r: Restaurant, profile: Profile, terms: list[str]) -> list[tuple[str, str]]:
+    """Every reason this user can't order this dish now, as (code, short reason). Empty means OK.
+    The menu, the search and the cart all use this one check."""
+    problems = []
     if r.city != profile.city:
-        reasons.append("outside your delivery city")
+        problems.append(("OUT_OF_CITY", "outside your delivery city"))
     if not r.is_open:
-        reasons.append("restaurant is closed")
+        problems.append(("RESTAURANT_CLOSED", "restaurant is closed"))
     diet = diet_block_reason(profile.diet, dish.veg_type, dish.jain_friendly)
     if diet:
-        reasons.append(diet)
+        problems.append(("DIET_NOT_ALLOWED", diet))
     blocking = allergen_rules.blocking_allergens(dish.name, dish.allergens, dish.inferred_allergens,
                                                  dish.allergens_known, terms)
     if blocking == [allergen_rules.UNKNOWN]:
-        reasons.append("its allergens are unknown")
+        problems.append(("ALLERGENS_UNKNOWN", "its allergens are unknown"))
     elif blocking:
-        reasons.append("contains or may contain " + ", ".join(_label(b) for b in blocking))
-    return "; ".join(reasons) or None
+        problems.append(("ALLERGEN_BLOCKED", "contains or may contain " + ", ".join(_label(b) for b in blocking)))
+    return problems
+
+
+def _block_reason(dish: Dish, r: Restaurant, profile: Profile, terms: list[str]) -> str | None:
+    return "; ".join(reason for _, reason in dish_problems(dish, r, profile, terms)) or None
 
 
 def dish_view(dish: Dish, r: Restaurant, profile: Profile, terms: list[str], eta_minutes: int) -> dict:

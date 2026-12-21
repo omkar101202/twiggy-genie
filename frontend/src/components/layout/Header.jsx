@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/useAuth.js";
 import Button from "../ui/Button.jsx";
+import CartButton from "../../features/cart/CartButton.jsx";
 import HeaderSearch from "./HeaderSearch.jsx";
 
 // Top bar for logged-in pages: logo, search box, profile, who is logged in, and Logout.
@@ -22,7 +23,8 @@ export default function Header() {
         <div className="flex flex-1 justify-center">
           <HeaderSearch />
         </div>
-        <div className="flex shrink-0 items-center gap-4">
+        <div className="flex shrink-0 items-center gap-5">
+          <CartButton />
           <Link to="/profile" className="text-sm font-medium text-gray-700 hover:text-orange-600">
             Profile
           </Link>

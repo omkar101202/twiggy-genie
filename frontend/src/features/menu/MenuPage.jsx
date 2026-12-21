@@ -10,12 +10,18 @@ import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import Loading from "../../components/ui/Loading.jsx";
 import Notice from "../../components/ui/Notice.jsx";
 import { useApi } from "../../hooks/useApi.js";
+import AddToCart from "../cart/AddToCart.jsx";
+import CartBar from "../cart/CartBar.jsx";
+import { useCart } from "../cart/useCart.js";
 import DishRow from "./DishRow.jsx";
 
-// Every dish of one restaurant, each marked OK or blocked for this user.
+// Every dish of one restaurant, each marked OK or blocked for this user, with Add buttons.
+// Allergens the user added for this order (on the cart) also count here.
 export default function MenuPage() {
   const { id } = useParams();
-  const load = useCallback(() => getMenu(id), [id]);
+  const { cart } = useCart();
+  const extras = (cart?.extra_allergens ?? []).join(",");
+  const load = useCallback(() => getMenu(id, extras ? extras.split(",") : []), [id, extras]);
   const { loading, data: menu, error } = useApi(load);
   const navigate = useNavigate();
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
@@ -49,9 +55,10 @@ export default function MenuPage() {
           )}
           <ul className="mt-4 divide-y divide-gray-100">
             {menu.dishes.map((d) => (
-              <DishRow key={d.id} dish={d} cuisine={menu.cuisine} />
+              <DishRow key={d.id} dish={d} cuisine={menu.cuisine} action={<AddToCart dish={d} />} />
             ))}
           </ul>
+          <CartBar restaurantId={menu.id} />
         </>
       )}
     </Card>
