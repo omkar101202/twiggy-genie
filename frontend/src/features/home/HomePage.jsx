@@ -1,26 +1,35 @@
-import { getHealth } from "../../api/health.js";
-import { useApi } from "../../hooks/useApi.js";
-import Card from "../../components/ui/Card.jsx";
 import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import Loading from "../../components/ui/Loading.jsx";
-import CatalogueStats from "./CatalogueStats.jsx";
-import ProfilePrompt from "./ProfilePrompt.jsx";
+import Notice from "../../components/ui/Notice.jsx";
+import RestaurantGrid from "../restaurants/RestaurantGrid.jsx";
+import CuisineChips from "./CuisineChips.jsx";
+import DeliveryBar from "./DeliveryBar.jsx";
+import ProfileSetupCard from "./ProfileSetupCard.jsx";
+import { useHomeFeed } from "./useHomeFeed.js";
 
+// The home feed: where we deliver, cuisines, and restaurant cards with dishes that suit the user.
 export default function HomePage() {
-  const { loading, data, error } = useApi(getHealth);
+  const { loading, profile, feed, error, needsProfile } = useHomeFeed();
+
+  if (loading) return <Loading text="Finding restaurants near you…" />;
+  if (needsProfile) return <ProfileSetupCard />;
+  if (error) return <ErrorMessage error={error} />;
 
   return (
-    <Card className="text-center">
-      <h1 className="text-3xl font-bold text-orange-600">Twiggy Genie</h1>
-      <p className="mt-1 text-gray-500">Food ordering with a helpful genie</p>
-      <div className="mt-6">
-        {loading && <Loading text="Checking the kitchen…" />}
-        {data && <CatalogueStats restaurants={data.restaurants} dishes={data.dishes} />}
-        <ErrorMessage error={error} />
-      </div>
-      <div className="mt-6">
-        <ProfilePrompt />
-      </div>
-    </Card>
+    <div className="space-y-8">
+      <DeliveryBar profile={profile} />
+      <CuisineChips restaurants={[...feed.results, ...feed.closed_matches]} />
+      <section>
+        <h2 className="mb-4 text-xl font-bold text-gray-900">Restaurants in {feed.city}</h2>
+        {feed.explanation && <Notice kind="warning">{feed.explanation}</Notice>}
+        <RestaurantGrid restaurants={feed.results} />
+      </section>
+      {feed.closed_matches.length > 0 && (
+        <section>
+          <h2 className="mb-4 text-lg font-semibold text-gray-500">Closed now</h2>
+          <RestaurantGrid restaurants={feed.closed_matches} />
+        </section>
+      )}
+    </div>
   );
 }

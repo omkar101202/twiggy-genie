@@ -73,11 +73,37 @@ def infer_from_name(name: str) -> list[str]:
     return sorted(a for a, keys in NAME_KEYWORDS.items() if words.intersection(keys))
 
 
+UNKNOWN = "unknown allergens"
+
+
+def aliases_of(term: str) -> list[str]:
+    """The user words that mean this allergen, for example peanut -> peanuts, groundnut, nuts."""
+    return sorted(a for a, targets in ALIASES.items() if term in targets)
+
+
+def blocking_allergens(dish_name: str, listed: list[str], inferred: list[str], allergens_known: bool,
+                       user_terms: list[str]) -> list[str]:
+    """Which of the user's allergens make this dish unsafe. An empty list means safe.
+
+    A dish is unsafe for a term when its listed allergens or its name-check allergens
+    include it, or when the term (or one of its aliases) appears as a word in the dish name.
+    A dish with no allergens field is unsafe only for users who have allergens.
+    """
+    terms = normalise(user_terms)
+    if not terms:
+        return []
+    if not allergens_known:
+        return [UNKNOWN]
+    effective = set(normalise(listed)) | set(inferred)
+    return [t for t in terms if t in effective or name_mentions(dish_name, t)
+            or any(name_mentions(dish_name, a) for a in aliases_of(t))]
+
+
 def name_mentions(name: str, term: str) -> bool:
     """True when a normalised allergen term (known or free text) appears in the dish name.
 
     Known allergens match their keywords; any term also matches itself as a whole
-    word or phrase, with an optional plural 's'.
+    word or phrase, singular or plural (mushroom = mushrooms).
     """
     words = _words(name)
     if term in NAME_KEYWORDS and set(words).intersection(NAME_KEYWORDS[term]):
@@ -88,6 +114,10 @@ def name_mentions(name: str, term: str) -> bool:
     n = len(phrase)
     for i in range(len(words) - n + 1):
         window = words[i:i + n]
-        if window[:-1] == phrase[:-1] and window[-1] in (phrase[-1], phrase[-1] + "s"):
+        if window[:-1] == phrase[:-1] and _singular(window[-1]) == _singular(phrase[-1]):
             return True
     return False
+
+
+def _singular(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word

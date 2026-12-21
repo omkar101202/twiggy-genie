@@ -1,3 +1,5 @@
+// A white centred panel. Pass a max-w-* class to change its width (default max-w-md).
 export default function Card({ children, className = "" }) {
-  return <div className={`bg-white rounded-2xl shadow p-8 w-full max-w-md ${className}`}>{children}</div>;
+  const width = /\bmax-w-/.test(className) ? "" : "max-w-md";
+  return <div className={`mx-auto w-full rounded-2xl bg-white p-8 shadow ${width} ${className}`}>{children}</div>;
 }

@@ -6,7 +6,9 @@ import LoginPage from "./features/auth/LoginPage.jsx";
 import RequireAuth from "./features/auth/RequireAuth.jsx";
 import SignupPage from "./features/auth/SignupPage.jsx";
 import HomePage from "./features/home/HomePage.jsx";
+import MenuPage from "./features/menu/MenuPage.jsx";
 import ProfilePage from "./features/profile/ProfilePage.jsx";
+import SearchPage from "./features/search/SearchPage.jsx";
 
 // Which page shows at which address. Each page lives in its own features/ folder.
 export default function App() {
@@ -28,6 +30,26 @@ export default function App() {
           <RequireAuth>
             <AppLayout>
               <ProfilePage />
+            </AppLayout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/search"
+        element={
+          <RequireAuth>
+            <AppLayout>
+              <SearchPage />
+            </AppLayout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/restaurants/:id"
+        element={
+          <RequireAuth>
+            <AppLayout>
+              <MenuPage />
             </AppLayout>
           </RequireAuth>
         }
