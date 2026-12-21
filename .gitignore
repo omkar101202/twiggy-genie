@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+node_modules/
+dist/
+.vercel/
+twiggy_genie_v1/
+docs/PLAN.md
