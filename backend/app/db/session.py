@@ -1,7 +1,9 @@
+from collections.abc import Iterator
 from functools import lru_cache
 
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 
 from app.core.settings import get_settings, normalise_db_url
 
@@ -21,3 +23,17 @@ def make_engine(url: str | None = None, **kwargs) -> Engine:
 def get_engine() -> Engine:
     """The app's shared engine, created on first use. Tests replace it with their own."""
     return make_engine()
+
+
+def get_db() -> Iterator[Session]:
+    """One transaction per request: committed if the request succeeds, rolled back on any error.
+
+    Use as Depends(get_db, scope="function") so the commit finishes before the response is sent.
+    """
+    with Session(get_engine(), expire_on_commit=False) as db:
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise

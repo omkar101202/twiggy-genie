@@ -58,3 +58,32 @@ def conn(seeded):
             yield c
         finally:
             tx.rollback()
+
+
+@pytest.fixture
+def client(conn):
+    """An API client whose requests all run inside the test's transaction.
+
+    The app's commits become savepoints, so nothing a test does is kept.
+    """
+    from fastapi.testclient import TestClient
+    from sqlalchemy.orm import Session
+
+    from app.db.session import get_db
+    from app.main import create_app
+
+    def test_db():
+        db = Session(bind=conn, join_transaction_mode="create_savepoint", expire_on_commit=False)
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+
+    app = create_app(serve_frontend=False)
+    app.dependency_overrides[get_db] = test_db
+    with TestClient(app) as c:
+        yield c

@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     # Direct (non-pooled) connection for migrations and seeding. Falls back to database_url.
     database_url_direct: str = ""
 
+    # Login sessions: how long they last, and whether the cookie is HTTPS-only (true when live).
+    session_ttl_hours: int = 168
+    session_cookie_secure: bool = False
+
     @property
     def migration_url(self) -> str:
         return self.database_url_direct or self.database_url
