@@ -4,6 +4,7 @@ import Card from "../../components/ui/Card.jsx";
 import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import Loading from "../../components/ui/Loading.jsx";
 import CatalogueStats from "./CatalogueStats.jsx";
+import ProfilePrompt from "./ProfilePrompt.jsx";
 
 export default function HomePage() {
   const { loading, data, error } = useApi(getHealth);
@@ -16,6 +17,9 @@ export default function HomePage() {
         {loading && <Loading text="Checking the kitchen…" />}
         {data && <CatalogueStats restaurants={data.restaurants} dishes={data.dishes} />}
         <ErrorMessage error={error} />
+      </div>
+      <div className="mt-6">
+        <ProfilePrompt />
       </div>
     </Card>
   );
