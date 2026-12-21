@@ -2,55 +2,76 @@
 
 A food-ordering Commerce API, an MCP server at `/mcp`, and the Genie web chat, all in one FastAPI app with a React frontend.
 
-> Status: Phase 0 (setup). The commands below describe the planned layout; they work once the Phase 0 build is in place.
+> Status: feature 1 (app skeleton) of the build order. The backend answers `GET /api/health`, and the home page shows the restaurant and dish counts.
 
 ## Requirements
 
 - Python 3.12
 - Node.js 24 LTS and npm
 - Git
-- A Postgres database (Neon dev branch recommended)
+- A Postgres database (Neon recommended)
 
-## Run locally (Windows PowerShell)
+## First-time setup (Windows PowerShell)
 
 ```powershell
-# 1. Configuration
-Copy-Item .env.example .env        # then fill in DATABASE_URL, DATABASE_URL_DIRECT, SECRET_KEY, LLM_API_KEY
+cd e:\Twiggy
+Copy-Item .env.example .env        # then fill in DATABASE_URL and DATABASE_URL_DIRECT
 
-# 2. Backend
+# Backend packages go only into backend\.venv
 py -3.12 -m venv backend\.venv
 backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+
+# Create the tables and load 120 restaurants and 3,000 dishes (safe to rerun)
 cd backend
 .venv\Scripts\python.exe -m alembic upgrade head
-.venv\Scripts\python.exe -m app.db.seed            # safe to rerun; expects 120 restaurants, 3,000 dishes
-.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+.venv\Scripts\python.exe -m app.db.seed
 cd ..
 
-# 3. Frontend (second terminal)
+# Frontend packages go only into frontend\node_modules
 cd frontend
 npm install
-npm run dev                         # Vite on http://localhost:5173, proxies /api and /mcp to :8000
+cd ..
 ```
 
-Production build served by FastAPI: `npm run build` in `frontend/`, then open http://localhost:8000.
+## Run locally (two PowerShell windows)
 
-## Tests and evals
+**Window 1, backend** on http://localhost:8000 (API test page: http://localhost:8000/docs):
 
 ```powershell
-cd backend
-.venv\Scripts\python.exe -m pytest tests/unit          # no database needed
-# Database rule tests need TEST_DATABASE_URL (direct, non-pooled); they create and drop their own schema.
-.venv\Scripts\python.exe -m pytest tests/integration
-.venv\Scripts\python.exe -m pytest tests/traps
-.venv\Scripts\python.exe -m evals.run
+cd e:\Twiggy\backend
+.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-## Deploying to Vercel
+**Window 2, frontend** on http://localhost:5173 (forwards `/api` to the backend):
 
-The same code runs on Vercel. Set every variable from `.env.example` in the Vercel project settings, using Neon's pooled string for `DATABASE_URL`.
+```powershell
+cd e:\Twiggy\frontend
+npm run dev
+```
+
+Optional: `npm run build` in `frontend\` writes `frontend\dist`, and the backend then serves the same page at http://localhost:8000.
+
+## Tests
+
+```powershell
+cd e:\Twiggy\backend
+.venv\Scripts\python.exe -m pytest              # everything
+.venv\Scripts\python.exe -m pytest tests/unit   # no database needed
+```
+
+Database tests need `TEST_DATABASE_URL_DIRECT` (or `TEST_DATABASE_URL`) in `.env`. They create their own temporary schema and drop it afterwards; without it they are reported as skipped.
+
+## Errors
+
+Every error from the API has the same shape and never contains a stack trace, SQL or connection details:
+
+```json
+{"error": {"code": "DATABASE_UNAVAILABLE", "message": "The database can't be reached right now.", "next_step": "Try again in a minute."}}
+```
 
 ## AI usage log
 
 | Date | What Claude Code wrote | What I changed and why |
 | --- | --- | --- |
-| 21 Dec 2026 | CLAUDE.md, .env.example, README skeleton, dataset check, schema proposal | |
+| 21 Dec 2026 | .env.example, README skeleton, dataset check, schema proposal, migration, seed, database tests | |
+| 21 Dec 2026 | Feature 1: FastAPI start-up, error format, /api/health, React home page, tests | |
