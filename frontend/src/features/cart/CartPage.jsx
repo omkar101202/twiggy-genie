@@ -2,6 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import Loading from "../../components/ui/Loading.jsx";
+import PreviewDialog from "../checkout/PreviewDialog.jsx";
+import ReconfirmDialog from "../checkout/ReconfirmDialog.jsx";
+import { useCheckout } from "../checkout/useCheckout.js";
 import CartItemRow from "./CartItemRow.jsx";
 import CartSummary from "./CartSummary.jsx";
 import { useCart } from "./useCart.js";
@@ -19,9 +22,10 @@ function EmptyCart({ avoiding }) {
   );
 }
 
-// The cart: items on the left, total and warnings on the right.
+// The cart: items on the left, total and warnings on the right, then the checkout dialogs.
 export default function CartPage() {
   const { cart, loading, empty } = useCart();
+  const checkout = useCheckout();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -62,8 +66,32 @@ export default function CartPage() {
         <ErrorMessage error={error} />
       </section>
       <aside>
-        <CartSummary cart={cart} onEmpty={handleEmpty} busy={busy} />
+        <CartSummary
+          cart={cart}
+          onEmpty={handleEmpty}
+          onReview={checkout.review}
+          busy={busy || checkout.busy}
+          error={checkout.step === "idle" ? checkout.error : null}
+        />
       </aside>
+      {checkout.step === "preview" && (
+        <PreviewDialog
+          preview={checkout.preview}
+          busy={checkout.busy}
+          error={checkout.error}
+          onConfirm={checkout.confirm}
+          onEdit={checkout.close}
+        />
+      )}
+      {checkout.step === "reconfirm" && (
+        <ReconfirmDialog
+          total={checkout.preview.total}
+          busy={checkout.busy}
+          error={checkout.error}
+          onConfirm={checkout.confirmAgain}
+          onCancel={checkout.close}
+        />
+      )}
     </div>
   );
 }

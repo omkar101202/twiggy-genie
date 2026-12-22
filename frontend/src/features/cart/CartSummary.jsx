@@ -1,8 +1,12 @@
+import { useState } from "react";
 import Button from "../../components/ui/Button.jsx";
+import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import Notice from "../../components/ui/Notice.jsx";
+import TextField from "../../components/ui/TextField.jsx";
 
-// Total, delivery time, warnings and the order button (ordering arrives in the next step).
-export default function CartSummary({ cart, onEmpty, busy }) {
+// Total, delivery time, warnings, an optional spending limit, and Review order.
+export default function CartSummary({ cart, onEmpty, onReview, busy, error }) {
+  const [limit, setLimit] = useState("");
   const avoiding = cart.extra_allergens.map((a) => a.replaceAll("_", " ")).join(", ");
   return (
     <div className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
@@ -17,9 +21,19 @@ export default function CartSummary({ cart, onEmpty, busy }) {
           {w}
         </Notice>
       ))}
-      <Button className="w-full" disabled title="Ordering comes in the next step">
-        Place order (coming soon)
+      <TextField
+        label={`Spending limit for this order (₹, optional)${cart.max_total ? ` · now ₹${cart.max_total}` : ""}`}
+        type="number"
+        min="1"
+        value={limit}
+        onChange={setLimit}
+        placeholder="e.g. 500"
+      />
+      <ErrorMessage error={error} />
+      <Button className="w-full" disabled={busy || !cart.can_order} onClick={() => onReview(limit ? Number(limit) : undefined)}>
+        {busy ? "Checking…" : "Review order"}
       </Button>
+      {!cart.can_order && <p className="text-xs text-gray-500">Fix the warnings above before ordering.</p>}
       <Button variant="secondary" className="w-full" disabled={busy} onClick={onEmpty}>
         Empty cart
       </Button>
