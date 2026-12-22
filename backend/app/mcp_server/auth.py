@@ -1,0 +1,63 @@
+"""Bearer-token check for /mcp, on every request, before the MCP server sees it.
+
+A missing, wrong, revoked or expired token gets HTTP 401 with the usual error body (the same answer
+for all of them, so nobody learns which tokens exist). The raw token is never logged.
+The token's user id goes into the request scope, where the tools read it.
+"""
+import logging
+
+import anyio.to_thread
+from fastapi import FastAPI
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from app.core.errors import error_body
+from app.mcp_server.db import session
+from app.services import tokens
+
+USER_KEY = "twiggy.user_id"
+log = logging.getLogger("twiggy.mcp")
+
+
+def _bearer(scope: Scope) -> str | None:
+    for name, value in scope.get("headers", []):
+        if name == b"authorization":
+            scheme, _, raw = value.decode("latin-1").partition(" ")
+            return raw.strip() if scheme.lower() == "bearer" and raw.strip() else None
+    return None
+
+
+def _unauthorised(code: str, message: str) -> JSONResponse:
+    return JSONResponse(error_body(code, message, "Create a token on the Profile page and send it as "
+                                                  "\"Authorization: Bearer <token>\"."),
+                        status_code=401, headers={"WWW-Authenticate": 'Bearer realm="twiggy"'})
+
+
+class RequireToken:
+    def __init__(self, app: FastAPI, inner: ASGIApp):
+        self.app = app
+        self.inner = inner
+
+    def _user_id(self, raw: str):
+        with session(self.app) as db:
+            user = tokens.user_for_token(db, raw)
+            return user.id if user else None
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        raw = _bearer(scope)
+        if raw is None:
+            await _unauthorised("TOKEN_MISSING", "This needs an access token.")(scope, receive, send)
+            return
+        try:
+            user_id = await anyio.to_thread.run_sync(self._user_id, raw)
+        except Exception as e:  # e.g. the database is down; never show details
+            log.error("MCP token check failed: %s", type(e).__name__)
+            await JSONResponse(error_body("SERVICE_UNAVAILABLE", "The service can't be reached right now.",
+                                          "Try again in a minute."), status_code=503)(scope, receive, send)
+            return
+        if user_id is None:
+            await _unauthorised("TOKEN_INVALID", "That access token is not valid: it is wrong, revoked or expired.")(
+                scope, receive, send)
+            return
+        scope[USER_KEY] = user_id
+        await self.inner(scope, receive, send)

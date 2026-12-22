@@ -6,7 +6,8 @@ and a copy of the database holds nothing that logs anyone in.
 import hashlib
 import secrets
 
-SESSION_PREFIX = "tws_"
+SESSION_PREFIX = "tws_"  # browser login sessions
+MCP_PREFIX = "twt_"      # access tokens for AI assistants (MCP), sent as "Authorization: Bearer ..."
 
 
 def new_token(prefix: str) -> tuple[str, str]:

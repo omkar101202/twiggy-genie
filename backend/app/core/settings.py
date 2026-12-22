@@ -1,4 +1,5 @@
 """Settings come only from environment variables (or a local .env), so the same code runs locally and on Vercel."""
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 
@@ -22,6 +23,20 @@ class Settings(BaseSettings):
     # Demo mode: every order is delivered in this many minutes (status, timeline and minutes left).
     # Empty or 0 means real ETAs. The order's saved eta_minutes always stays the real ETA.
     demo_delivery_minutes: int | None = None
+
+    # MCP at /mcp: Host headers it accepts (comma-separated, "host:*" means any port), and token lifetime.
+    mcp_allowed_hosts: str = "localhost:*,127.0.0.1:*"
+    mcp_token_ttl_days: int = 30
+
+    # POST /api/eval/token for the judges' tests.
+    eval_token_enabled: bool = True
+    eval_token_expires_at: datetime = datetime(2027, 2, 28, 23, 59, 59, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+    eval_token_rate_per_minute: int = 120  # never below 60
+    eval_user_max_age_days: int = 7  # for the cleanup command, which never runs by itself
+
+    @property
+    def allowed_hosts(self) -> list[str]:
+        return [h.strip() for h in self.mcp_allowed_hosts.split(",") if h.strip()]
 
     @property
     def migration_url(self) -> str:

@@ -5,8 +5,10 @@ import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import Loading from "../../components/ui/Loading.jsx";
 import Notice from "../../components/ui/Notice.jsx";
 import ProfileForm from "./ProfileForm.jsx";
+import TokensSection from "./tokens/TokensSection.jsx";
 
 // Loads the options and the saved profile (if any), shows the form, and reports what saving did.
+// Once a profile exists, a collapsed "Advanced" section for AI-assistant keys sits at the bottom.
 export default function ProfilePage() {
   const [options, setOptions] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -34,20 +36,23 @@ export default function ProfilePage() {
   }
 
   return (
-    <Card className="max-w-xl">
-      <h1 className="text-2xl font-bold text-orange-600">Your profile</h1>
-      <p className="mt-1 text-sm text-gray-500">We use this to keep every dish safe for you and to deliver it.</p>
-      <div className="mt-6 space-y-4">
-        <ErrorMessage error={loadError} />
-        {!options && !loadError && <Loading />}
-        {saved && <Notice kind="success">Profile saved.</Notice>}
-        {saved?.notices.map((n) => (
-          <Notice key={n} kind="warning">
-            {n}
-          </Notice>
-        ))}
-        {options && <ProfileForm key={version} options={options} profile={profile} onSave={handleSave} />}
-      </div>
-    </Card>
+    <>
+      <Card className="max-w-xl">
+        <h1 className="text-2xl font-bold text-orange-600">Your profile</h1>
+        <p className="mt-1 text-sm text-gray-500">We use this to keep every dish safe for you and to deliver it.</p>
+        <div className="mt-6 space-y-4">
+          <ErrorMessage error={loadError} />
+          {!options && !loadError && <Loading />}
+          {saved && <Notice kind="success">Profile saved.</Notice>}
+          {saved?.notices.map((n) => (
+            <Notice key={n} kind="warning">
+              {n}
+            </Notice>
+          ))}
+          {options && <ProfileForm key={version} options={options} profile={profile} onSave={handleSave} />}
+        </div>
+      </Card>
+      {profile && <TokensSection />}
+    </>
   );
 }
