@@ -51,6 +51,12 @@ npm run dev
 
 Optional: `npm run build` in `frontend\` writes `frontend\dist`, and the backend then serves the same page at http://localhost:8000.
 
+## Order tracking and demo mode
+
+There is no real restaurant or rider: an order's status is worked out from the time since it was placed, so no background job is needed. It moves through PLACED, ACCEPTED (after 10% of the delivery time), PREPARING (20%), OUT_FOR_DELIVERY (60%) and DELIVERED (100%). An order can be cancelled only while it is PLACED or ACCEPTED.
+
+`DEMO_DELIVERY_MINUTES=4` (set on the live site too) makes every order arrive in 4 minutes, so you can watch it reach DELIVERED. The order page then says "Demo mode: delivery sped up", and the timeline and minutes left use the demo time. The order's saved `eta_minutes` is still the real ETA. Leave the variable empty for real ETAs.
+
 ## Tests
 
 ```powershell

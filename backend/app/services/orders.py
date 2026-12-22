@@ -9,6 +9,7 @@
   preview of the same cart gives a level-2 id (parent_id set), the only kind that can place it.
 - The server calculates every price and total; requests never send them.
 - Confirmation ids never appear in logs or error messages.
+- Reading and cancelling orders use order_status.status_of(), the single lifecycle rule.
 """
 import hashlib
 import json
@@ -21,7 +22,7 @@ from sqlalchemy.orm import Session as Db
 from app.core.errors import AppError
 from app.db.models import CartItem, Confirmation, Dish, Order, OrderItem, Profile, Restaurant
 from app.services import cart as carts
-from app.services import catalogue
+from app.services import catalogue, order_status
 
 VALID_MINUTES = 10
 RECONFIRM_ABOVE = 2000
@@ -200,10 +201,15 @@ def _order_not_found() -> AppError:
     return AppError("ORDER_NOT_FOUND", "That order doesn't exist.", "Check your list of orders.", status=404)
 
 
-def _order_view(db: Db, order: Order) -> dict:
+def _db_now(db: Db):
+    return db.scalar(select(func.now()))
+
+
+def _order_view(db: Db, order: Order, now) -> dict:
     r = db.get(Restaurant, order.restaurant_id)
     items = db.scalars(select(OrderItem).where(OrderItem.order_id == order.id).order_by(OrderItem.id)).all()
     return {
+        **order_status.status_of(order.placed_at, order.eta_minutes, order.cancelled_at, now),
         "id": str(order.id),
         "restaurant": {"id": r.id, "name": r.name, "cuisine": r.cuisine},
         "items": [{"dish_id": i.dish_id, "name": i.name, "price": i.price, "quantity": i.quantity,
@@ -217,19 +223,53 @@ def _order_view(db: Db, order: Order) -> dict:
     }
 
 
-def get_order(db: Db, user_id, order_id) -> dict:
+def _find_order(db: Db, user_id, order_id, lock: bool = False) -> Order:
+    """Always filtered on the user: another user's order is simply "not found"."""
     try:
         oid = order_id if isinstance(order_id, UUID) else UUID(str(order_id))
     except ValueError:
         raise _order_not_found() from None
-    order = db.scalars(select(Order).where(Order.id == oid, Order.user_id == user_id)).first()
+    query = select(Order).where(Order.id == oid, Order.user_id == user_id)
+    order = db.scalars(query.with_for_update() if lock else query).first()
     if order is None:
         raise _order_not_found()
-    db.refresh(order, ["placed_at"])
-    return _order_view(db, order)
+    db.refresh(order, ["placed_at", "cancelled_at"])
+    return order
+
+
+def get_order(db: Db, user_id, order_id) -> dict:
+    """The order with its live status. Used by GET /api/orders/:id and the MCP track_order tool."""
+    return _order_view(db, _find_order(db, user_id, order_id), _db_now(db))
+
+
+def latest_order(db: Db, user_id) -> dict:
+    """track_order without an order id: the user's newest order."""
+    order = db.scalars(select(Order).where(Order.user_id == user_id)
+                       .order_by(Order.placed_at.desc(), Order.id).limit(1)).first()
+    if order is None:
+        raise AppError("ORDER_NOT_FOUND", "You haven't placed any orders yet.", "Place an order first.", status=404)
+    return _order_view(db, order, _db_now(db))
 
 
 def list_orders(db: Db, user_id, limit: int = 20) -> list[dict]:
     orders = db.scalars(select(Order).where(Order.user_id == user_id)
                         .order_by(Order.placed_at.desc(), Order.id).limit(limit)).all()
-    return [_order_view(db, o) for o in orders]
+    now = _db_now(db)
+    return [_order_view(db, o, now) for o in orders]
+
+
+def cancel(db: Db, user_id, order_id) -> dict:
+    """Cancel in PLACED or ACCEPTED only. The row is locked, so two cancels can't both go through.
+    Used by POST /api/orders/:id/cancel and the MCP cancel_order tool."""
+    order = _find_order(db, user_id, order_id, lock=True)
+    current = order_status.status_of(order.placed_at, order.eta_minutes, order.cancelled_at, _db_now(db))
+    if current["status"] == order_status.CANCELLED:
+        raise AppError("ORDER_ALREADY_CANCELLED", "This order was already cancelled.",
+                       "Nothing more to do; place a new order if you still want food.", status=409)
+    if not current["can_cancel"]:
+        raise AppError("CANCEL_NOT_ALLOWED",
+                       f"This order is {current['status']}, so it can't be cancelled.",
+                       "Orders can be cancelled only while PLACED or ACCEPTED.", status=409)
+    order.cancelled_at = func.now()
+    db.flush()
+    return get_order(db, user_id, order.id)

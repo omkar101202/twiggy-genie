@@ -9,6 +9,7 @@ import SignupPage from "./features/auth/SignupPage.jsx";
 import HomePage from "./features/home/HomePage.jsx";
 import MenuPage from "./features/menu/MenuPage.jsx";
 import OrderPage from "./features/orders/OrderPage.jsx";
+import OrdersPage from "./features/orders/OrdersPage.jsx";
 import ProfilePage from "./features/profile/ProfilePage.jsx";
 import SearchPage from "./features/search/SearchPage.jsx";
 
@@ -62,6 +63,16 @@ export default function App() {
           <RequireAuth>
             <AppLayout>
               <CartPage />
+            </AppLayout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/orders"
+        element={
+          <RequireAuth>
+            <AppLayout>
+              <OrdersPage />
             </AppLayout>
           </RequireAuth>
         }

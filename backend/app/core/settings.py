@@ -8,7 +8,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=REPO_ROOT / ".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=REPO_ROOT / ".env", extra="ignore", env_ignore_empty=True)
 
     app_env: str = "development"
     database_url: str = ""
@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     # Login sessions: how long they last, and whether the cookie is HTTPS-only (true when live).
     session_ttl_hours: int = 168
     session_cookie_secure: bool = False
+
+    # Demo mode: every order is delivered in this many minutes (status, timeline and minutes left).
+    # Empty or 0 means real ETAs. The order's saved eta_minutes always stays the real ETA.
+    demo_delivery_minutes: int | None = None
 
     @property
     def migration_url(self) -> str:

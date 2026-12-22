@@ -42,3 +42,8 @@ def list_orders(user: User = Depends(current_user), db: Db = DbDep) -> list[dict
 @router.get("/{order_id}")
 def get_order(order_id: str, user: User = Depends(current_user), db: Db = DbDep) -> dict:
     return orders.get_order(db, user.id, order_id)
+
+
+@router.post("/{order_id}/cancel")
+def cancel_order(order_id: str, user: User = Depends(current_user), db: Db = DbDep) -> dict:
+    return orders.cancel(db, user.id, order_id)

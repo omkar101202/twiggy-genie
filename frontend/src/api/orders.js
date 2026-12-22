@@ -7,3 +7,4 @@ export const placeOrder = (confirmationId) =>
   request("/api/orders", { method: "POST", body: { confirmation_id: confirmationId } });
 export const getOrders = () => request("/api/orders");
 export const getOrder = (id) => request(`/api/orders/${encodeURIComponent(id)}`);
+export const cancelOrder = (id) => request(`/api/orders/${encodeURIComponent(id)}/cancel`, { method: "POST" });
