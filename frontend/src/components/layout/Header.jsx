@@ -4,7 +4,7 @@ import Button from "../ui/Button.jsx";
 import CartButton from "../../features/cart/CartButton.jsx";
 import HeaderSearch from "./HeaderSearch.jsx";
 
-// Top bar for logged-in pages: logo, search box, cart, my orders, profile, who is logged in, and Logout.
+// Top bar for logged-in pages: logo, search box, Genie, cart, my orders, profile, who is logged in, and Logout.
 export default function Header() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -24,6 +24,12 @@ export default function Header() {
           <HeaderSearch />
         </div>
         <div className="flex shrink-0 items-center gap-5">
+          <Link
+            to="/genie"
+            className="rounded-full bg-orange-50 px-3 py-1 text-sm font-semibold text-orange-700 hover:bg-orange-100"
+          >
+            🧞 Genie
+          </Link>
           <CartButton />
           <Link to="/orders" className="text-sm font-medium text-gray-700 hover:text-orange-600">
             My orders

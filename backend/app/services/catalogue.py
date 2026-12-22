@@ -287,6 +287,22 @@ def search(db: Db, profile: Profile, f: SearchFilters) -> dict:
     }
 
 
+def dish_cards(db: Db, profile: Profile, dish_ids: list[str], exclude_allergens: list[str] | None = None) -> list[dict]:
+    """Dishes by id, in the order given, for showing as cards: each one checked for this user like on a menu,
+    with its restaurant. Unknown ids are left out."""
+    terms = allergen_rules.normalise(list(profile.allergens) + check_extra_allergens(exclude_allergens))
+    rows = db.execute(select(Dish, Restaurant).join(Restaurant, Restaurant.id == Dish.restaurant_id)
+                      .where(Dish.id.in_(dish_ids)))
+    found = {d.id: (d, r) for d, r in rows}
+    cards = []
+    for dish_id in dish_ids:
+        if dish_id in found:
+            d, r = found[dish_id]
+            cards.append({**dish_view(d, r, profile, terms, _dish_eta(d, r, profile)),
+                          "restaurant": {"id": r.id, "name": r.name, "cuisine": r.cuisine}})
+    return cards
+
+
 def get_menu(db: Db, profile: Profile, restaurant_id: str, exclude_allergens: list[str] | None = None) -> dict:
     """Every dish of one restaurant, each marked allowed or blocked with the reason."""
     terms = allergen_rules.normalise(list(profile.allergens) + check_extra_allergens(exclude_allergens))

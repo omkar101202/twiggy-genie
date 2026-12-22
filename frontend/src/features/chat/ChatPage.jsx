@@ -1,0 +1,48 @@
+import Button from "../../components/ui/Button.jsx";
+import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
+import Loading from "../../components/ui/Loading.jsx";
+import CartPanel from "./CartPanel.jsx";
+import ChatInput from "./ChatInput.jsx";
+import MessageList from "./MessageList.jsx";
+import { useChat } from "./useChat.js";
+import { useDeveloperView } from "./useDeveloperView.js";
+
+// Genie: the conversation on the left, the live cart on the right.
+export default function ChatPage() {
+  const chat = useChat();
+  const [developerView, toggleDeveloperView] = useDeveloperView();
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-3">
+      <section className="flex h-[calc(100vh-11rem)] min-h-[28rem] flex-col rounded-2xl bg-gray-50 shadow-sm lg:col-span-2">
+        <header className="flex items-center justify-between border-b border-gray-200 bg-white px-5 py-3 rounded-t-2xl">
+          <div>
+            <h1 className="font-bold text-gray-900">Genie</h1>
+            <p className="text-xs text-gray-500">Finds food and fills your cart. You place the order.</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-gray-400" title="Show tool details">
+              <input type="checkbox" checked={developerView} onChange={toggleDeveloperView} className="accent-orange-600" />
+              Developer view
+            </label>
+            <Button variant="secondary" onClick={chat.startOver} disabled={chat.sending}>
+              New conversation
+            </Button>
+          </div>
+        </header>
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          {chat.loading ? <Loading text="Loading your conversation…" /> : (
+            <MessageList messages={chat.messages} onPick={chat.send} developerView={developerView} />
+          )}
+        </div>
+        <div className="space-y-2 border-t border-gray-200 bg-white px-5 py-3 rounded-b-2xl">
+          <ErrorMessage
+            error={chat.error && { message: [chat.error.message, chat.error.nextStep].filter(Boolean).join(" ") }}
+          />
+          <ChatInput onSend={chat.send} disabled={chat.sending || chat.loading} />
+        </div>
+      </section>
+      <CartPanel />
+    </div>
+  );
+}

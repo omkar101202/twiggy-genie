@@ -3,6 +3,7 @@ import AppLayout from "./components/layout/AppLayout.jsx";
 import GuestLayout from "./components/layout/GuestLayout.jsx";
 import GuestOnly from "./features/auth/GuestOnly.jsx";
 import CartPage from "./features/cart/CartPage.jsx";
+import ChatPage from "./features/chat/ChatPage.jsx";
 import LoginPage from "./features/auth/LoginPage.jsx";
 import RequireAuth from "./features/auth/RequireAuth.jsx";
 import SignupPage from "./features/auth/SignupPage.jsx";
@@ -63,6 +64,16 @@ export default function App() {
           <RequireAuth>
             <AppLayout>
               <CartPage />
+            </AppLayout>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/genie"
+        element={
+          <RequireAuth>
+            <AppLayout>
+              <ChatPage />
             </AppLayout>
           </RequireAuth>
         }

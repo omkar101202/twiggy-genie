@@ -28,6 +28,14 @@ def fixed_settings(monkeypatch):
     monkeypatch.setattr(s, "mcp_allowed_hosts", "localhost:*,127.0.0.1:*,testserver")
     monkeypatch.setattr(s, "eval_token_enabled", True)
     monkeypatch.setattr(s, "eval_token_rate_per_minute", 120)
+    # Genie: never the real key or endpoint in tests; known models and prices; a scripted fake replaces the model.
+    for name, value in {"llm_base_url": "http://llm.invalid/v1", "llm_api_key": "test-key-not-real",
+                        "llm_model": "main-model", "llm_fallback_model": "fallback-model",
+                        "llm_price_input_per_mtok": 0.75, "llm_price_output_per_mtok": 3.75,
+                        "llm_fallback_price_input_per_mtok": 0.30, "llm_fallback_price_output_per_mtok": 2.50,
+                        "llm_timeout_seconds": 20.0, "llm_daily_spend_cap_usd": 2.0,
+                        "chat_rate_per_minute": 20}.items():
+        monkeypatch.setattr(s, name, value)
 
 
 @pytest.fixture
@@ -154,6 +162,118 @@ class McpClient:
         result = self.call(name, **arguments)
         assert result.get("isError") is True, result
         return result["structuredContent"]["error"]
+
+
+@pytest.fixture
+def eval_token(client):
+    """eval_token(diet=..., allergens=..., city=..., budget=...) -> a fresh eval user's bearer token."""
+    def make(diet="nonveg", allergens=(), city="Mumbai", budget=None):
+        body = {"diet": diet, "allergens": list(allergens), "city": city}
+        if budget is not None:
+            body["budget"] = budget
+        r = client.post("/api/eval/token", json=body)
+        assert r.status_code == 200, r.text
+        return r.json()["token"]
+    return make
+
+
+# --- Genie --------------------------------------------------------------------------------------
+
+class FakeLLM:
+    """A scripted model for Genie tests. Each step is one model call:
+    - {"text": "...", "tools": [(name, arguments)], "model": "...", "in": 100, "out": 20}
+      (arguments: a dict, or a raw string to test bad JSON); "fail_after_text": True fails mid-reply
+    - a function(messages) returning such a dict, to answer from earlier tool results
+    - an exception instance, raised instead of answering
+    Every call is recorded in .calls: the messages sent, the tool names offered and tool_choice.
+    """
+
+    def __init__(self, *steps):
+        self.steps = list(steps)
+        self.calls = []
+
+    async def stream(self, messages, tools, tool_choice=None):
+        import copy
+        import json as _json
+
+        from app.genie.llm import Completion, LLMUnavailable, TextDelta, ToolCall
+        self.calls.append({"messages": copy.deepcopy(messages), "tools": [t["function"]["name"] for t in tools],
+                           "tool_choice": tool_choice})
+        step = self.steps.pop(0) if self.steps else {"text": "Done."}
+        if callable(step):
+            step = step(messages)
+        if isinstance(step, Exception):
+            raise step
+        text = step.get("text", "")
+        for i in range(0, len(text), 7):
+            yield TextDelta(text[i:i + 7])
+        if step.get("fail_after_text"):
+            raise LLMUnavailable("scripted failure")
+        calls = [ToolCall(f"call_{len(self.calls)}_{n}", name, a if isinstance(a, str) else _json.dumps(a))
+                 for n, (name, a) in enumerate(step.get("tools", []))]
+        yield Completion(text, calls, step.get("model", "main-model"), step.get("in", 100), step.get("out", 20), 5)
+
+
+def parse_sse(body: str) -> list[tuple[str, dict]]:
+    import json as _json
+    events = []
+    for block in body.split("\n\n"):
+        if not block.strip():
+            continue
+        fields = dict(line.split(": ", 1) for line in block.splitlines() if ": " in line)
+        events.append((fields["event"], _json.loads(fields["data"])))
+    return events
+
+
+class ChatClient:
+    """Talks to /api/chat through the test client, as one user (a bearer token, or the client's cookie)."""
+
+    def __init__(self, http, token: str | None = None):
+        self.http, self.token = http, token
+
+    @property
+    def headers(self) -> dict:
+        return {"Authorization": f"Bearer {self.token}"} if self.token else {}
+
+    def post(self, **body):
+        return self.http.post("/api/chat", json=body, headers=self.headers)
+
+    def send(self, message: str, **body) -> list[tuple[str, dict]]:
+        r = self.post(message=message, **body)
+        assert r.status_code == 200, r.text
+        assert r.headers["content-type"].startswith("text/event-stream")
+        return parse_sse(r.text)
+
+    def history(self) -> dict:
+        r = self.http.get("/api/chat", headers=self.headers)
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    def cart(self) -> dict:
+        """The saved cart: GET /api/cart for a cookie user (cookie only), view_cart for a token user."""
+        if self.token:
+            return McpClient(self.http, self.token).ok("view_cart")
+        r = self.http.get("/api/cart")
+        assert r.status_code == 200, r.text
+        return r.json()
+
+
+@pytest.fixture
+def chat_as(client):
+    """chat_as(token) -> ChatClient for a token user; chat_as() uses the client's login cookie."""
+    return lambda token=None: ChatClient(client, token)
+
+
+@pytest.fixture
+def genie(client):
+    """genie(*steps) installs a FakeLLM (see above) as Genie's model and returns it."""
+    from app.api.chat import get_llm
+
+    def install(*steps):
+        fake = FakeLLM(*steps)
+        client.app.dependency_overrides[get_llm] = lambda: fake
+        return fake
+    return install
 
 
 @pytest.fixture

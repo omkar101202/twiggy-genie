@@ -34,6 +34,21 @@ class Settings(BaseSettings):
     eval_token_rate_per_minute: int = 120  # never below 60
     eval_user_max_age_days: int = 7  # for the cleanup command, which never runs by itself
 
+    # Genie's language model: Gemini through its OpenAI-compatible endpoint. The fallback model is used
+    # when the main one answers 429 or 503, or doesn't answer within llm_timeout_seconds.
+    # Prices are list prices in USD per million tokens, one pair per model (cost is counted even on a free tier).
+    llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    llm_api_key: str = ""
+    llm_model: str = ""
+    llm_fallback_model: str = ""
+    llm_price_input_per_mtok: float = 0.0
+    llm_price_output_per_mtok: float = 0.0
+    llm_fallback_price_input_per_mtok: float = 0.0
+    llm_fallback_price_output_per_mtok: float = 0.0
+    llm_timeout_seconds: float = 20.0
+    llm_daily_spend_cap_usd: float = 2.0  # all users together, per day (India time)
+    chat_rate_per_minute: int = 20  # per user
+
     @property
     def allowed_hosts(self) -> list[str]:
         return [h.strip() for h in self.mcp_allowed_hosts.split(",") if h.strip()]

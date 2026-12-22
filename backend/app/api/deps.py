@@ -6,6 +6,7 @@ from app.auth import service
 from app.core.errors import AppError
 from app.db.models import User
 from app.db.session import get_db
+from app.services import tokens
 
 SESSION_COOKIE = "twiggy_session"
 
@@ -17,4 +18,21 @@ def current_user(request: Request, db: Db = DbDep) -> User:
     user = service.user_for_session(db, request.cookies.get(SESSION_COOKIE))
     if user is None:
         raise AppError("NOT_AUTHENTICATED", "You are not logged in.", "Log in and try again.", status=401)
+    return user
+
+
+def _bearer(request: Request) -> str | None:
+    scheme, _, raw = request.headers.get("authorization", "").partition(" ")
+    return raw.strip() if scheme.lower() == "bearer" and raw.strip() else None
+
+
+def cookie_or_token_user(request: Request, db: Db = DbDep) -> User:
+    """For /api/chat: the login cookie, or a user's access token (eval scripts use eval tokens).
+    Genie's own internal keys are refused here, so a turn can never start another turn."""
+    user = service.user_for_session(db, request.cookies.get(SESSION_COOKIE))
+    if user is None and (raw := _bearer(request)):
+        user = tokens.user_for_token(db, raw, allow_internal=False)
+    if user is None:
+        raise AppError("NOT_AUTHENTICATED", "You are not logged in.",
+                       "Log in, or send an access token as \"Authorization: Bearer <token>\".", status=401)
     return user

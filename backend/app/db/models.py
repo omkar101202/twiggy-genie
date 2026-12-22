@@ -93,6 +93,8 @@ class ApiToken(Base):
     created_at: Mapped[datetime] = mapped_column(TS, server_default=NOW)
     expires_at: Mapped[datetime] = mapped_column(TS)
     revoked_at: Mapped[datetime | None] = mapped_column(TS, nullable=True)
+    # Genie's own short-lived key for one chat turn (migration 0003): hidden from the user's key list.
+    internal: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
 
 
 class Restaurant(Base):

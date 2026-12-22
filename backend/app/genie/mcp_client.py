@@ -1,0 +1,79 @@
+"""Genie calls the real /mcp endpoint, in-process, with the turn's internal key. It goes through the same
+token check, argument validation and tools as any outside assistant, so it has no private way in.
+"""
+import json
+from dataclasses import dataclass
+
+import httpx2 as httpx
+
+# Step 9 tools. preview_order, place_order and cancel_order come with the yes gate in step 10.
+GENIE_TOOLS = ("search_restaurants", "get_menu", "add_to_cart", "view_cart", "track_order")
+CART_TOOLS = ("add_to_cart", "view_cart")
+
+
+class ToolsUnavailable(Exception):
+    """/mcp didn't answer properly (e.g. the key was refused). Never shown to the user."""
+
+
+@dataclass
+class ToolOutcome:
+    ok: bool
+    data: dict  # structured result; {"error": {...}} when refused
+    summary: str  # the tool's short text
+
+    @property
+    def code(self) -> str | None:
+        return None if self.ok else (self.data.get("error") or {}).get("code")
+
+
+def refused(code: str, message: str, next_step: str) -> ToolOutcome:
+    error = {"code": code, "message": message, "next_step": next_step}
+    return ToolOutcome(False, {"error": error}, f"Refused ({code}): {message}")
+
+
+class McpToolClient:
+    def __init__(self, app, base_url: str, token: str, allowed: tuple[str, ...] = GENIE_TOOLS):
+        self.allowed = allowed
+        self.http = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=base_url, timeout=30,
+                                      headers={"Authorization": f"Bearer {token}",
+                                               "Accept": "application/json, text/event-stream"})
+        self._id = 0
+
+    async def aclose(self) -> None:
+        await self.http.aclose()
+
+    async def _rpc(self, method: str, params: dict | None = None) -> dict:
+        self._id += 1
+        body = {"jsonrpc": "2.0", "id": self._id, "method": method, **({"params": params} if params else {})}
+        try:
+            r = await self.http.post("/mcp", json=body)
+        except httpx.HTTPError as e:
+            raise ToolsUnavailable(type(e).__name__) from None
+        if r.status_code != 200:
+            raise ToolsUnavailable(f"HTTP {r.status_code}")
+        return r.json()
+
+    async def function_specs(self) -> list[dict]:
+        """The allowed tools, as the model sees them: name, description and the published input schema."""
+        listed = (await self._rpc("tools/list"))["result"]["tools"]
+        return [{"type": "function", "function": {"name": t["name"], "description": t["description"],
+                                                  "parameters": t["inputSchema"]}}
+                for t in listed if t["name"] in self.allowed]
+
+    async def call(self, name: str, raw_arguments: str) -> ToolOutcome:
+        if name not in self.allowed:
+            return refused("TOOL_NOT_AVAILABLE", f"There is no tool called {name[:40]!r} here.",
+                           "Use only the tools you were given.")
+        try:
+            arguments = json.loads(raw_arguments or "{}")
+        except ValueError:
+            arguments = None
+        if not isinstance(arguments, dict):
+            return refused("INVALID_ARGUMENTS", "The arguments were not a JSON object.", "Call the tool again.")
+        reply = await self._rpc("tools/call", {"name": name, "arguments": arguments})
+        if "error" in reply:  # protocol error: bad arguments; the message names fields, never values
+            return refused("INVALID_ARGUMENTS", str(reply["error"].get("message", "Invalid arguments."))[:200],
+                           "Fix the arguments and call the tool again.")
+        result = reply["result"]
+        summary = result["content"][0]["text"] if result.get("content") else ""
+        return ToolOutcome(not result.get("isError"), result.get("structuredContent") or {}, summary)

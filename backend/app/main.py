@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from app.api import auth, cart, health, orders, profile, restaurants, tokens
+from app.api import auth, cart, chat, health, orders, profile, restaurants, tokens
 from app.api import eval as eval_api
 from app.core import errors
 from app.mcp_server import server as mcp_server
@@ -55,6 +55,7 @@ def create_app(serve_frontend: bool = True, frontend_dir: Path = FRONTEND_DIST) 
     app.include_router(restaurants.router)
     app.include_router(cart.router)
     app.include_router(orders.router)
+    app.include_router(chat.router)
     # After `npm run build`, the same server also serves the web page. In development, Vite serves it instead.
     # This mount catches every path, so it must stay last: all API routes are added above it.
     if serve_frontend and frontend_dir.is_dir():

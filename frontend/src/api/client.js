@@ -10,7 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-const NETWORK_ERROR = new ApiError("NETWORK_ERROR", "The server is not responding.", "Check that the backend is running.", 0);
+export const NETWORK_ERROR = new ApiError("NETWORK_ERROR", "The server is not responding.", "Check that the backend is running.", 0);
 
 export async function request(path, { method = "GET", body } = {}) {
   let res;

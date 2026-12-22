@@ -81,9 +81,22 @@ claude mcp add --transport http twiggy http://localhost:8000/mcp --header "Autho
 
 **Errors:** a refused action (an allergen, the diet, a closed restaurant, a bad confirmation id) comes back as a normal tool result marked as an error, with `{"error": {"code", "message", "next_step"}}`. Only broken input (wrong argument types, an unknown tool) is a protocol error. A missing, wrong, revoked or expired token gets HTTP 401.
 
+## Genie chat
+
+Open **🧞 Genie** in the header. Genie searches, opens menus and fills your cart; the cart panel next to the chat always shows the real cart (reloaded from `GET /api/cart` after every cart tool). You place the order on the Cart page. Ordering inside the chat comes with the yes check in the next step.
+
+Dishes Genie mentions appear as cards under its reply, with photo, restaurant, price, rating, spice and an Add button. Genie writes each dish's id in brackets, and the server builds the card from the database for that id, checked for you like a menu. So a price or rating on a card never comes from the model's text. Under each reply, a short line shows what Genie did ("Searched “paneer”", "Updated your cart"). The full trace (tool name, inputs, result and time) is for developers: tick **Developer view** in the Genie header (off by default, remembered by the browser), then **Details** under a reply. The trace is always saved with the reply and returned by `GET /api/chat`.
+
+- **How it works:** Genie is an MCP client of `/mcp`. Each message gets its own hidden key, valid 10 minutes and deleted when the reply ends, so it goes through the same token check and tools as any outside assistant. These keys never show in your key list or count toward the 10-key limit. The model never gets a private route to the database, and every safety rule is enforced by the tools, not by the prompt.
+- **What the model is told:** [backend/app/genie/prompt.py](backend/app/genie/prompt.py), one short file. It sees the last 20 messages, short tool results marked as data, and never a restaurant description.
+- **API:** `POST /api/chat` with `{"message": "..."}` streams server-sent events: `start`, `text`, `tool_call`, `tool_result`, `cart_updated`, then `done` or `error`. `{"new_conversation": true}` starts an empty conversation. `GET /api/chat` returns the latest conversation. Both accept the login cookie or `Authorization: Bearer <token>`, including eval tokens.
+- **Limits:** messages of at most 1,000 characters; `CHAT_RATE_PER_MINUTE` (20) messages a minute per user; at most 8 model steps a message. All users together may spend `LLM_DAILY_SPEND_CAP_USD` ($2) a day, counted from the cost saved with each reply; once reached, Genie says so and the rest of the site keeps working. If Gemini fails, you get a friendly message and nothing half-finished is saved.
+- **Models:** `LLM_MODEL=gemini-3.6-flash`, with `LLM_FALLBACK_MODEL=gemini-3.5-flash-lite` used on a 429, a 503 or no answer within 20 seconds. A model that failed is skipped for 1 minute (5 after a quota error) so replies don't wait for it each time.
+- **Cost:** each saved reply records the model that answered, its tokens and its cost at that model's list price, even on the free tier. Prices used, in USD per million tokens (Google's list prices, checked 22 Dec 2026): gemini-3.6-flash $0.75 input / $3.75 output, gemini-3.5-flash-lite $0.30 / $2.50. **gemini-3.6-flash doubles to $1.50 / $7.50 on 1 Jan 2027**, so update `LLM_PRICE_INPUT_PER_MTOK` and `LLM_PRICE_OUTPUT_PER_MTOK` then.
+
 ## Test tokens (for the judges' tests)
 
-`POST /api/eval/token` with `{"diet": "veg"|"jain"|"eggetarian"|"nonveg", "allergens": [...], "city": "...", "budget": 500}` creates a fresh test user with exactly that profile (no `budget` means no budget, and the address is the city centre) and returns `{"token": "..."}`. The token works at `/mcp` and expires on 28 Feb 2027 (`EVAL_TOKEN_EXPIRES_AT`). At least 60 calls a minute are allowed.
+`POST /api/eval/token` with `{"diet": "veg"|"jain"|"eggetarian"|"nonveg", "allergens": [...], "city": "...", "budget": 500}` creates a fresh test user with exactly that profile (no `budget` means no budget, and the address is the city centre) and returns `{"token": "..."}`. The token works at `/mcp` and `/api/chat` and expires on 28 Feb 2027 (`EVAL_TOKEN_EXPIRES_AT`). At least 60 calls a minute are allowed.
 
 Test users pile up, so remove old ones by hand (it never runs by itself):
 
@@ -102,6 +115,12 @@ cd e:\Twiggy\backend
 .venv\Scripts\python.exe -m pytest              # everything
 .venv\Scripts\python.exe -m pytest tests/unit   # no database needed
 .venv\Scripts\python.exe -m pytest tests/traps  # attacks sent straight to /mcp, no AI involved
+```
+
+Genie's tests use a scripted fake model, so they never call Gemini. One optional check calls the real Gemini with the key in `.env` (it uses free-tier quota):
+
+```powershell
+$env:RUN_LIVE_GEMINI = "1"; .venv\Scripts\python.exe -m pytest tests/live -q; Remove-Item Env:RUN_LIVE_GEMINI
 ```
 
 Database tests need `TEST_DATABASE_URL_DIRECT` (or `TEST_DATABASE_URL`) in `.env`. They create their own temporary schema and drop it afterwards; without it they are reported as skipped.
