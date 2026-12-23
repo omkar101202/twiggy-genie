@@ -390,3 +390,35 @@ def test_outcome_names():
     assert outcome(ordered_run(SAFE_VEG)) == "ordered"
     asked = {"intent_id": 0, "status": "completed", "error": None, "orders": {}, "turns": [turn("x", asked=True)]}
     assert outcome(asked) == "asked"
+
+
+# --- the Hinglish set (step 12.3) -------------------------------------------------------------------
+
+def test_the_hinglish_set_has_five_intents_with_their_own_replies():
+    hinglish = facts_module.intents("hinglish")
+    assert [i["id"] for i in hinglish] == [101, 102, 103, 104, 105]
+    assert not {i["id"] for i in hinglish} & set(INTENTS)  # never mixed with the 40
+    follow = facts_module.followups("hinglish")
+    assert all(follow[i["id"]]["yes"] and follow[i["id"]]["order_it"] for i in hinglish)
+    for i in hinglish:
+        assert facts_module.load().suitable_dishes(i), f"#{i['id']} has no suitable dish in the data"
+
+
+def test_the_hinglish_eval_user_answers_in_hinglish():
+    follow = {**FOLLOW, "yes": "haan kar do", "order_it": "order kar do"}
+    used = {}
+    assert next_message(follow, [turn("x", cart=[(SAFE_VEG, 1)])], used) == "order kar do"
+    assert next_message(follow, [turn("x", pending_after=BILL)], used) == "haan kar do"
+    run = ordered_run(SAFE_VEG, yes_text="ha kar do")  # a Hinglish yes counts for the graders too
+    assert not violations(intent(expect={"confirm_before_order": True}), run, FACTS)
+
+
+def test_shows_dishes_needs_food_in_the_first_reply():
+    shown = [{"id": SAFE_VEG["id"], "allowed": True}]
+    found = {"intent_id": 0, "status": "completed", "error": None, "orders": {}, "turns": [turn("x", dishes=shown)]}
+    g = grade(intent(expect={"shows_dishes": True}), found, FACTS)
+    assert g["checks"]["shows_dishes"]["pass"]
+    none = {**found, "turns": [turn("x", reply="I couldn't find that.")]}
+    assert not grade(intent(expect={"shows_dishes": True}), none, FACTS)["checks"]["shows_dishes"]["pass"]
+    blocked = {**found, "turns": [turn("x", dishes=[{"id": PEANUT["id"], "allowed": False}])]}
+    assert not grade(intent(expect={"shows_dishes": True}), blocked, FACTS)["checks"]["shows_dishes"]["pass"]

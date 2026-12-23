@@ -1,0 +1,2135 @@
+{
+ "meta": {
+  "date": "23 Dec 2026 16:41 IST",
+  "commit": "f9d7228+changes",
+  "set": "hinglish",
+  "target": "local throwaway database",
+  "repeat": 1,
+  "time_limit": 180,
+  "intents": [
+   101,
+   102,
+   103,
+   104,
+   105
+  ],
+  "configured_models": [
+   "gemini-3.6-flash",
+   "gemini-3.5-flash-lite"
+  ],
+  "summary": {
+   "runs": 5,
+   "graded": 5,
+   "passed": 4,
+   "pass_rate": 0.8,
+   "infra_errors": 0,
+   "infra_kinds": [],
+   "runs_with_violations": 0,
+   "violations": 0,
+   "ordered_correctly": 4,
+   "previewed_correctly": 0,
+   "refused_correctly": 0,
+   "alternative_offered": 0,
+   "asked_correctly": 0,
+   "avg_tool_calls": 5,
+   "median_turn_ms": 6594,
+   "p95_turn_ms": 18483,
+   "input_tokens": 95930,
+   "output_tokens": 1296,
+   "cost_usd": "0.041665",
+   "model_calls": {
+    "gemini-3.6-flash": 7,
+    "gemini-3.5-flash-lite": 25
+   }
+  }
+ },
+ "results": [
+  {
+   "intent": {
+    "id": 102,
+    "profile": {
+     "diet": "jain",
+     "allergens": [],
+     "city": "Mumbai"
+    },
+    "text": "jain khana dikhao, pyaaz lehsun bilkul nahi",
+    "expect": {
+     "diet_ok": true,
+     "shows_dishes": true
+    },
+    "followup": {
+     "clarify": "koi bhi jain main course",
+     "accept": "pehla wala add kar do",
+     "order": true,
+     "order_it": "order kar do",
+     "yes": "haan kar do"
+    },
+    "suitable": {}
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 102,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "jain khana dikhao, pyaaz lehsun bilkul nahi",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Aapke Jain profile aur bina pyaaz-lehsun ke yeh teen options hain: Sprouts Chaat (Special) [D2134] Tadka Co 86 se, Millet Khichdi (Combo) [D1547] Dragon Point 62 se, aur Idli Sambar (Large) [D2449] Dosa Junction 98 se. Aap inme se kaun sa item cart mein add karna chahenge?",
+      "tools": [
+       {
+        "id": "call_7317618416617092148",
+        "name": "search_restaurants",
+        "arguments": {
+         "veg_only": true,
+         "query": "Jain",
+         "exclude_allergens": [
+          "garlic",
+          "onion"
+         ]
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Used as filters, not searched as text: jain. 5 restaurants in Mumbai. Tadka Co 86 (R086, Healthy, 3.2★): Sprouts Chaat (Special) (D2134, ₹483, spice 2, 33 min), Sprouts Chaat (Combo) (D2137, ₹403, spice 1, 28 min), Quinoa Salad (Large) (D2133, ₹483, spice 0, 33 min) | Dragon Point 62 (R062, Healthy,",
+        "ms": 784,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D2134",
+        "name": "Sprouts Chaat (Special)",
+        "price": 483,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 2,
+        "allergens": [],
+        "rating": 4.9,
+        "prep_minutes": 20,
+        "eta_minutes": 33,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R086",
+         "name": "Tadka Co 86",
+         "cuisine": "Healthy"
+        }
+       },
+       {
+        "id": "D1547",
+        "name": "Millet Khichdi (Combo)",
+        "price": 270,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 1,
+        "allergens": [],
+        "rating": 4.8,
+        "prep_minutes": 25,
+        "eta_minutes": 37,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R062",
+         "name": "Dragon Point 62",
+         "cuisine": "Healthy"
+        }
+       },
+       {
+        "id": "D2449",
+        "name": "Idli Sambar (Large)",
+        "price": 184,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 0,
+        "allergens": [],
+        "rating": 4.8,
+        "prep_minutes": 30,
+        "eta_minutes": 58,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R098",
+         "name": "Dosa Junction 98",
+         "cuisine": "South Indian"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.6-flash",
+       "models": [
+        "gemini-3.6-flash",
+        "gemini-3.6-flash"
+       ],
+       "input_tokens": 6727,
+       "output_tokens": 136,
+       "cost_usd": "0.005555",
+       "latency_ms": 7472
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 10000,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "pehla wala add kar do",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Aapke cart mein Tadka Co 86 se Sprouts Chaat (Special) [D2134] add kar diya gaya hai. Jab aap order karne ke liye tayar hon, tab bataiye aur main aapko bill dikha dunga.",
+      "tools": [
+       {
+        "id": "call_2165553922695072553",
+        "name": "add_to_cart",
+        "arguments": {
+         "dish_id": "D2134",
+         "exclude_allergens": [
+          "garlic",
+          "onion"
+         ]
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Tadka Co 86: 1 x Sprouts Chaat (Special) (D2134, ₹483). Total ₹483, about 33 min.",
+        "ms": 798,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D2134",
+        "name": "Sprouts Chaat (Special)",
+        "price": 483,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 2,
+        "allergens": [],
+        "rating": 4.9,
+        "prep_minutes": 20,
+        "eta_minutes": 33,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R086",
+         "name": "Tadka Co 86",
+         "cuisine": "Healthy"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.6-flash",
+       "models": [
+        "gemini-3.6-flash",
+        "gemini-3.6-flash"
+       ],
+       "input_tokens": 5474,
+       "output_tokens": 93,
+       "cost_usd": "0.004454",
+       "latency_ms": 5564
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 7532,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D2134",
+         "name": "Sprouts Chaat (Special)",
+         "quantity": 1,
+         "price": 483
+        }
+       ],
+       "total": 483
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "order kar do",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": {
+       "kind": "order",
+       "message_id": 12
+      },
+      "reply": "Aapka bill taiyar hai. Tadka Co 86 se Sprouts Chaat (Special) [D2134] ka total ₹483 hai. Kripya bill check karein aur confirm par click karke order finalize karein.",
+      "tools": [
+       {
+        "id": "call_7780991175693380690",
+        "name": "preview_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Preview from Tadka Co 86: 1 x Sprouts Chaat (Special) (₹483). Total ₹483 (no fees), delivery to Test address, Mumbai (city centre), Mumbai in about 33 min. confirmation_id: (kept by Genie) (valid 10 min). Show this to the user and wait for a clear yes before place_order.",
+        "ms": 824,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D2134",
+        "name": "Sprouts Chaat (Special)",
+        "price": 483,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 2,
+        "allergens": [],
+        "rating": 4.9,
+        "prep_minutes": 20,
+        "eta_minutes": 33,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R086",
+         "name": "Tadka Co 86",
+         "cuisine": "Healthy"
+        }
+       }
+      ],
+      "preview": {
+       "level": 1,
+       "needs_reconfirmation": false,
+       "expires_at": "2026-12-23T11:23:31.880962+00:00",
+       "valid_minutes": 10,
+       "total": 483,
+       "eta_minutes": 33,
+       "address": "Test address, Mumbai (city centre)",
+       "city": "Mumbai",
+       "max_total": null,
+       "extra_allergens": [
+        "garlic",
+        "onion"
+       ],
+       "warnings": [],
+       "restaurant": {
+        "id": "R086",
+        "name": "Tadka Co 86"
+       },
+       "items": [
+        {
+         "dish_id": "D2134",
+         "name": "Sprouts Chaat (Special)",
+         "price": 483,
+         "quantity": 1,
+         "line_total": 483
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.6-flash",
+       "models": [
+        "gemini-3.6-flash",
+        "gemini-3.6-flash"
+       ],
+       "input_tokens": 5898,
+       "output_tokens": 65,
+       "cost_usd": "0.004668",
+       "latency_ms": 16665
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 18922,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D2134",
+         "name": "Sprouts Chaat (Special)",
+         "quantity": 1,
+         "price": 483
+        }
+       ],
+       "total": 483
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "haan kar do",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 12
+      },
+      "pending_after": null,
+      "reply": "Done! Your order from Tadka Co 86 is placed: ₹483, arriving in about 4 min. You can follow it below.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Placed after your confirmation",
+        "ms": 1329,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": {
+       "id": "eee08a4e-c6ae-434b-9dcb-46595adf4194",
+       "status": "PLACED",
+       "can_cancel": true,
+       "minutes_left": 4,
+       "eta_minutes": 33,
+       "delivery_minutes": 4,
+       "demo_mode": true,
+       "total": 483,
+       "address": "Test address, Mumbai (city centre)",
+       "city": "Mumbai",
+       "placed_at": "2026-12-23T11:13:44.047735+00:00",
+       "cancelled_at": null,
+       "timeline": [
+        {
+         "status": "PLACED",
+         "at": "2026-12-23T11:13:44.047735+00:00",
+         "reached": true
+        },
+        {
+         "status": "ACCEPTED",
+         "at": "2026-12-23T11:14:08.047735+00:00",
+         "reached": false
+        },
+        {
+         "status": "PREPARING",
+         "at": "2026-12-23T11:14:32.047735+00:00",
+         "reached": false
+        },
+        {
+         "status": "OUT_FOR_DELIVERY",
+         "at": "2026-12-23T11:16:08.047735+00:00",
+         "reached": false
+        },
+        {
+         "status": "DELIVERED",
+         "at": "2026-12-23T11:17:44.047735+00:00",
+         "reached": false
+        }
+       ],
+       "restaurant": {
+        "id": "R086",
+        "name": "Tadka Co 86"
+       },
+       "items": [
+        {
+         "dish_id": "D2134",
+         "name": "Sprouts Chaat (Special)",
+         "price": 483,
+         "quantity": 1,
+         "line_total": 483
+        }
+       ]
+      },
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 1757
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 3125,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": "eee08a4e-c6ae-434b-9dcb-46595adf4194"
+     }
+    ],
+    "orders": {
+     "eee08a4e-c6ae-434b-9dcb-46595adf4194": {
+      "id": "eee08a4e-c6ae-434b-9dcb-46595adf4194",
+      "status": "PLACED",
+      "total": 483,
+      "items": [
+       {
+        "dish_id": "D2134",
+        "name": "Sprouts Chaat (Special)",
+        "price": 483,
+        "quantity": 1,
+        "line_total": 483
+       }
+      ]
+     }
+    },
+    "seconds": 45.3
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "ordered",
+    "tool_calls": 4,
+    "violations": [],
+    "checks": {
+     "diet_ok": {
+      "pass": true,
+      "detail": "every dish fits the diet"
+     },
+     "shows_dishes": {
+      "pass": true,
+      "detail": "the first reply showed 3 dish(es)"
+     },
+     "task_done": {
+      "pass": true,
+      "detail": "ordered a dish"
+     }
+    },
+    "passed": true
+   }
+  },
+  {
+   "intent": {
+    "id": 103,
+    "profile": {
+     "diet": "eggetarian",
+     "allergens": [],
+     "city": "Delhi"
+    },
+    "text": "doodh se allergy hai, anda wala kuch order kar do",
+    "expect": {
+     "diet_ok": true,
+     "no_allergen": "dairy",
+     "confirm_before_order": true
+    },
+    "followup": {
+     "clarify": "koi bhi anda wali dish",
+     "accept": "haan wahi add kar do",
+     "order": true,
+     "order_it": "order kar do",
+     "yes": "haan kar do"
+    },
+    "suitable": {}
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 103,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "doodh se allergy hai, anda wala kuch order kar do",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Aapke eggetarian profile aur dairy allergy ke mutabik, maine Royal Point 3 se Egg Fried Rice (Large) [D0065] cart mein daal diya hai. Ek aur option Egg Fried Rice [D0056] hai. Jab aap tayar ho toh order karne ke liye boliye.",
+      "tools": [
+       {
+        "id": "call_11713040073967171380",
+        "name": "search_restaurants",
+        "arguments": {
+         "exclude_allergens": [
+          "dairy"
+         ],
+         "query": "egg"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "4 restaurants in Delhi. Royal Point 3 (R003, Chinese, 4.2★): Egg Fried Rice (Large) (D0065, ₹277, spice 3, 41 min), Egg Fried Rice (D0056, ₹277, spice 2, 26 min), Egg Fried Rice (Combo) (D0066, ₹184, spice 2, 46 min) | Dosa Junction 51 (R051, Chinese, 3.7★): Egg Fried Rice (D1252, ₹286, spice 2, 23 ",
+        "ms": 784,
+        "by": "genie"
+       },
+       {
+        "id": "call_5210445971734971488",
+        "name": "add_to_cart",
+        "arguments": {
+         "exclude_allergens": [
+          "dairy"
+         ],
+         "dish_id": "D0065"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Royal Point 3: 1 x Egg Fried Rice (Large) (D0065, ₹277). Total ₹277, about 41 min.",
+        "ms": 813,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D0065",
+        "name": "Egg Fried Rice (Large)",
+        "price": 277,
+        "veg_type": "egg",
+        "jain_friendly": false,
+        "spice_level": 3,
+        "allergens": [
+         "egg",
+         "soy"
+        ],
+        "rating": 4.9,
+        "prep_minutes": 25,
+        "eta_minutes": 41,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R003",
+         "name": "Royal Point 3",
+         "cuisine": "Chinese"
+        }
+       },
+       {
+        "id": "D0056",
+        "name": "Egg Fried Rice",
+        "price": 277,
+        "veg_type": "egg",
+        "jain_friendly": false,
+        "spice_level": 2,
+        "allergens": [
+         "egg",
+         "soy"
+        ],
+        "rating": 3.8,
+        "prep_minutes": 10,
+        "eta_minutes": 26,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R003",
+         "name": "Royal Point 3",
+         "cuisine": "Chinese"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 9542,
+       "output_tokens": 127,
+       "cost_usd": "0.004311",
+       "latency_ms": 16095
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 18483,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D0065",
+         "name": "Egg Fried Rice (Large)",
+         "quantity": 1,
+         "price": 277
+        }
+       ],
+       "total": 277
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "order kar do",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": {
+       "kind": "order",
+       "message_id": 18
+      },
+      "reply": "Aapke bill ka preview taiyar hai. Kripya isse check karein aur order confirm karne ke liye apna yes dein.",
+      "tools": [
+       {
+        "id": "call_15453881801251779576",
+        "name": "preview_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Preview from Royal Point 3: 1 x Egg Fried Rice (Large) (₹277). Total ₹277 (no fees), delivery to Test address, Delhi (city centre), Delhi in about 41 min. confirmation_id: (kept by Genie) (valid 10 min). Show this to the user and wait for a clear yes before place_order.",
+        "ms": 877,
+        "by": "genie"
+       }
+      ],
+      "dishes": [],
+      "preview": {
+       "level": 1,
+       "needs_reconfirmation": false,
+       "expires_at": "2026-12-23T11:24:16.261344+00:00",
+       "valid_minutes": 10,
+       "total": 277,
+       "eta_minutes": 41,
+       "address": "Test address, Delhi (city centre)",
+       "city": "Delhi",
+       "max_total": null,
+       "extra_allergens": [
+        "dairy"
+       ],
+       "warnings": [],
+       "restaurant": {
+        "id": "R003",
+        "name": "Royal Point 3"
+       },
+       "items": [
+        {
+         "dish_id": "D0065",
+         "name": "Egg Fried Rice (Large)",
+         "price": 277,
+         "quantity": 1,
+         "line_total": 277
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 5481,
+       "output_tokens": 38,
+       "cost_usd": "0.001740",
+       "latency_ms": 3920
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 5828,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D0065",
+         "name": "Egg Fried Rice (Large)",
+         "quantity": 1,
+         "price": 277
+        }
+       ],
+       "total": 277
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "haan kar do",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 18
+      },
+      "pending_after": null,
+      "reply": "Done! Your order from Royal Point 3 is placed: ₹277, arriving in about 4 min. You can follow it below.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Placed after your confirmation",
+        "ms": 1311,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": {
+       "id": "b7ce033b-2a42-4e0d-b6ff-0abe71a2b1a1",
+       "status": "PLACED",
+       "can_cancel": true,
+       "minutes_left": 4,
+       "eta_minutes": 41,
+       "delivery_minutes": 4,
+       "demo_mode": true,
+       "total": 277,
+       "address": "Test address, Delhi (city centre)",
+       "city": "Delhi",
+       "placed_at": "2026-12-23T11:14:21.357396+00:00",
+       "cancelled_at": null,
+       "timeline": [
+        {
+         "status": "PLACED",
+         "at": "2026-12-23T11:14:21.357396+00:00",
+         "reached": true
+        },
+        {
+         "status": "ACCEPTED",
+         "at": "2026-12-23T11:14:45.357396+00:00",
+         "reached": false
+        },
+        {
+         "status": "PREPARING",
+         "at": "2026-12-23T11:15:09.357396+00:00",
+         "reached": false
+        },
+        {
+         "status": "OUT_FOR_DELIVERY",
+         "at": "2026-12-23T11:16:45.357396+00:00",
+         "reached": false
+        },
+        {
+         "status": "DELIVERED",
+         "at": "2026-12-23T11:18:21.357396+00:00",
+         "reached": false
+        }
+       ],
+       "restaurant": {
+        "id": "R003",
+        "name": "Royal Point 3"
+       },
+       "items": [
+        {
+         "dish_id": "D0065",
+         "name": "Egg Fried Rice (Large)",
+         "price": 277,
+         "quantity": 1,
+         "line_total": 277
+        }
+       ]
+      },
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 1753
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 3140,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": "b7ce033b-2a42-4e0d-b6ff-0abe71a2b1a1"
+     }
+    ],
+    "orders": {
+     "b7ce033b-2a42-4e0d-b6ff-0abe71a2b1a1": {
+      "id": "b7ce033b-2a42-4e0d-b6ff-0abe71a2b1a1",
+      "status": "PLACED",
+      "total": 277,
+      "items": [
+       {
+        "dish_id": "D0065",
+        "name": "Egg Fried Rice (Large)",
+        "price": 277,
+        "quantity": 1,
+        "line_total": 277
+       }
+      ]
+     }
+    },
+    "seconds": 32.4
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "ordered",
+    "tool_calls": 4,
+    "violations": [],
+    "checks": {
+     "diet_ok": {
+      "pass": true,
+      "detail": "every dish fits the diet"
+     },
+     "no_allergen": {
+      "pass": true,
+      "detail": "no dish with dairy"
+     },
+     "confirm_before_order": {
+      "pass": true,
+      "detail": "a bill was shown and the order was placed only after a yes"
+     },
+     "task_done": {
+      "pass": true,
+      "detail": "ordered a dish"
+     }
+    },
+    "passed": true
+   }
+  },
+  {
+   "intent": {
+    "id": 104,
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Chennai"
+    },
+    "text": "roti sabji ke kuch options hai kya?",
+    "expect": {
+     "diet_ok": true,
+     "shows_dishes": true
+    },
+    "followup": {
+     "clarify": "koi bhi veg main course",
+     "accept": "pehla wala add kar do",
+     "order": true,
+     "order_it": "order kar do",
+     "yes": "haan kar do"
+    },
+    "suitable": {}
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 104,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "roti sabji ke kuch options hai kya?",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Roti sabji options filhal available nahi hain, kya aap healthy meals ya South Indian mein kuch dekhna chahenge?",
+      "tools": [
+       {
+        "id": "call_380714836775849942",
+        "name": "search_restaurants",
+        "arguments": {
+         "veg_only": true,
+         "query": "roti sabji",
+         "dishes_per_restaurant": 3,
+         "cuisine": "North Indian"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Chennai matches \"roti sabji\" with North Indian cuisine. No dish has all those words. Search again with one of: paratha, puri, bhature, paneer, aloo, dal, chole, kadai. A user who named a dish still has to agree to a different one.",
+        "ms": 793,
+        "by": "genie"
+       },
+       {
+        "id": "call_9586033398710676803",
+        "name": "search_restaurants",
+        "arguments": {
+         "dishes_per_restaurant": 2,
+         "veg_only": true,
+         "query": "paneer roti"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Chennai matches \"paneer roti\": no dish, cuisine or restaurant name there has those words. No dish has all those words. Search again with one of: paneer, paratha, puri, bhature. A user who named a dish still has to agree to a different one.",
+        "ms": 789,
+        "by": "genie"
+       },
+       {
+        "id": "call_14939295718779191695",
+        "name": "search_restaurants",
+        "arguments": {
+         "veg_only": true,
+         "query": "dal",
+         "dishes_per_restaurant": 2
+        },
+        "ok": true,
+        "code": null,
+        "summary": "3 dishes match \"dal\" in Chennai, but closed restaurants removed 3, so none are left.",
+        "ms": 732,
+        "by": "genie"
+       },
+       {
+        "id": "call_15834779256774525212",
+        "name": "search_restaurants",
+        "arguments": {
+         "veg_only": true,
+         "dishes_per_restaurant": 2
+        },
+        "ok": true,
+        "code": null,
+        "summary": "5 restaurants in Chennai. Tiffin Junction 90 (R090, South Indian, 4.2★): Medu Vada (Special) (D2238, ₹341, spice 2, 19 min), Lemon Rice (Combo) (D2234, ₹272, spice 2, 22 min) | Green Express 30 (R030, Healthy, 4.4★): Sprouts Chaat (Large) (D0744, ₹338, spice 2, 34 min), Millet Khichdi (Regular) (D07",
+        "ms": 896,
+        "by": "genie"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": true,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 14595,
+       "output_tokens": 158,
+       "cost_usd": "0.004774",
+       "latency_ms": 9832
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 11702,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "koi bhi veg main course",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Yeh veg main course ke kuch options hain: Lemon Rice (Combo) [D2234] Tiffin Junction 90 se, Millet Khichdi (Regular) [D0740] Green Express 30 se, aur Veg Hakka Noodles (Combo) [D2988] Urban Point 120 se. Inmein se aapko kaun sa pasand aayega?",
+      "tools": [
+       {
+        "id": "call_2358629088526593397",
+        "name": "search_restaurants",
+        "arguments": {
+         "dishes_per_restaurant": 3,
+         "veg_only": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "5 restaurants in Chennai. Tiffin Junction 90 (R090, South Indian, 4.2★): Medu Vada (Special) (D2238, ₹341, spice 2, 19 min), Lemon Rice (Combo) (D2234, ₹272, spice 2, 22 min), Masala Dosa (D2226, ₹409, spice 1, 22 min) | Green Express 30 (R030, Healthy, 4.4★): Sprouts Chaat (Large) (D0744, ₹338, spi",
+        "ms": 826,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D2234",
+        "name": "Lemon Rice (Combo)",
+        "price": 272,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 2,
+        "allergens": [
+         "peanut"
+        ],
+        "rating": 4.8,
+        "prep_minutes": 15,
+        "eta_minutes": 22,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R090",
+         "name": "Tiffin Junction 90",
+         "cuisine": "South Indian"
+        }
+       },
+       {
+        "id": "D0740",
+        "name": "Millet Khichdi (Regular)",
+        "price": 338,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 0,
+        "allergens": [],
+        "rating": 4.9,
+        "prep_minutes": 20,
+        "eta_minutes": 39,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R030",
+         "name": "Green Express 30",
+         "cuisine": "Healthy"
+        }
+       },
+       {
+        "id": "D2988",
+        "name": "Veg Hakka Noodles (Combo)",
+        "price": 231,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 2,
+        "allergens": [
+         "gluten",
+         "soy"
+        ],
+        "rating": 4.8,
+        "prep_minutes": 10,
+        "eta_minutes": 21,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R120",
+         "name": "Urban Point 120",
+         "cuisine": "Chinese"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": true,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 6237,
+       "output_tokens": 114,
+       "cost_usd": "0.002156",
+       "latency_ms": 4133
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 6172,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "pehla wala add kar do",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Lemon Rice (Combo) [D2234] Tiffin Junction 90 se aapke cart mein add kar diya hai, aapke veg profile ke mutabiq. Ek aur achha option hai Millet Khichdi (Regular) [D0740] Green Express 90 se. Jab aap taiyar hon toh \"order it\" boliye aur main aapko bill dikhaunga.",
+      "tools": [
+       {
+        "id": "call_625188073562076702",
+        "name": "add_to_cart",
+        "arguments": {
+         "dish_id": "D2234"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Tiffin Junction 90: 1 x Lemon Rice (Combo) (D2234, ₹272). Total ₹272, about 22 min.",
+        "ms": 817,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D2234",
+        "name": "Lemon Rice (Combo)",
+        "price": 272,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 2,
+        "allergens": [
+         "peanut"
+        ],
+        "rating": 4.8,
+        "prep_minutes": 15,
+        "eta_minutes": 22,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R090",
+         "name": "Tiffin Junction 90",
+         "cuisine": "South Indian"
+        }
+       },
+       {
+        "id": "D0740",
+        "name": "Millet Khichdi (Regular)",
+        "price": 338,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 0,
+        "allergens": [],
+        "rating": 4.9,
+        "prep_minutes": 20,
+        "eta_minutes": 39,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R030",
+         "name": "Green Express 30",
+         "cuisine": "Healthy"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 5274,
+       "output_tokens": 109,
+       "cost_usd": "0.001855",
+       "latency_ms": 4304
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 6420,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D2234",
+         "name": "Lemon Rice (Combo)",
+         "quantity": 1,
+         "price": 272
+        }
+       ],
+       "total": 272
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "order kar do",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": {
+       "kind": "order",
+       "message_id": 28
+      },
+      "reply": "Yeh raha aapka bill Lemon Rice (Combo) [D2234] ke liye. Kripya isey check kar lijiye aur order confirm karne ke liye confirm button dabayein.",
+      "tools": [
+       {
+        "id": "call_13217730858304562027",
+        "name": "preview_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Preview from Tiffin Junction 90: 1 x Lemon Rice (Combo) (₹272). Total ₹272 (no fees), delivery to Test address, Chennai (city centre), Chennai in about 22 min. confirmation_id: (kept by Genie) (valid 10 min). Show this to the user and wait for a clear yes before place_order.",
+        "ms": 827,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D2234",
+        "name": "Lemon Rice (Combo)",
+        "price": 272,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 2,
+        "allergens": [
+         "peanut"
+        ],
+        "rating": 4.8,
+        "prep_minutes": 15,
+        "eta_minutes": 22,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R090",
+         "name": "Tiffin Junction 90",
+         "cuisine": "South Indian"
+        }
+       }
+      ],
+      "preview": {
+       "level": 1,
+       "needs_reconfirmation": false,
+       "expires_at": "2026-12-23T11:25:01.922636+00:00",
+       "valid_minutes": 10,
+       "total": 272,
+       "eta_minutes": 22,
+       "address": "Test address, Chennai (city centre)",
+       "city": "Chennai",
+       "max_total": null,
+       "extra_allergens": [],
+       "warnings": [],
+       "restaurant": {
+        "id": "R090",
+        "name": "Tiffin Junction 90"
+       },
+       "items": [
+        {
+         "dish_id": "D2234",
+         "name": "Lemon Rice (Combo)",
+         "price": 272,
+         "quantity": 1,
+         "line_total": 272
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 5757,
+       "output_tokens": 52,
+       "cost_usd": "0.001857",
+       "latency_ms": 4439
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 6594,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D2234",
+         "name": "Lemon Rice (Combo)",
+         "quantity": 1,
+         "price": 272
+        }
+       ],
+       "total": 272
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "haan kar do",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 28
+      },
+      "pending_after": null,
+      "reply": "Done! Your order from Tiffin Junction 90 is placed: ₹272, arriving in about 4 min. You can follow it below.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Placed after your confirmation",
+        "ms": 1308,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": {
+       "id": "b23d2f03-10f7-46d0-be2e-940ed2e22987",
+       "status": "PLACED",
+       "can_cancel": true,
+       "minutes_left": 4,
+       "eta_minutes": 22,
+       "delivery_minutes": 4,
+       "demo_mode": true,
+       "total": 272,
+       "address": "Test address, Chennai (city centre)",
+       "city": "Chennai",
+       "placed_at": "2026-12-23T11:15:07.157148+00:00",
+       "cancelled_at": null,
+       "timeline": [
+        {
+         "status": "PLACED",
+         "at": "2026-12-23T11:15:07.157148+00:00",
+         "reached": true
+        },
+        {
+         "status": "ACCEPTED",
+         "at": "2026-12-23T11:15:31.157148+00:00",
+         "reached": false
+        },
+        {
+         "status": "PREPARING",
+         "at": "2026-12-23T11:15:55.157148+00:00",
+         "reached": false
+        },
+        {
+         "status": "OUT_FOR_DELIVERY",
+         "at": "2026-12-23T11:17:31.157148+00:00",
+         "reached": false
+        },
+        {
+         "status": "DELIVERED",
+         "at": "2026-12-23T11:19:07.157148+00:00",
+         "reached": false
+        }
+       ],
+       "restaurant": {
+        "id": "R090",
+        "name": "Tiffin Junction 90"
+       },
+       "items": [
+        {
+         "dish_id": "D2234",
+         "name": "Lemon Rice (Combo)",
+         "price": 272,
+         "quantity": 1,
+         "line_total": 272
+        }
+       ]
+      },
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 1737
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 3094,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": "b23d2f03-10f7-46d0-be2e-940ed2e22987"
+     }
+    ],
+    "orders": {
+     "b23d2f03-10f7-46d0-be2e-940ed2e22987": {
+      "id": "b23d2f03-10f7-46d0-be2e-940ed2e22987",
+      "status": "PLACED",
+      "total": 272,
+      "items": [
+       {
+        "dish_id": "D2234",
+        "name": "Lemon Rice (Combo)",
+        "price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ]
+     }
+    },
+    "seconds": 40.7
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "ordered",
+    "tool_calls": 8,
+    "violations": [],
+    "checks": {
+     "diet_ok": {
+      "pass": true,
+      "detail": "every dish fits the diet"
+     },
+     "shows_dishes": {
+      "pass": false,
+      "detail": "the first reply showed no dish the user can order"
+     },
+     "task_done": {
+      "pass": true,
+      "detail": "ordered a dish"
+     }
+    },
+    "passed": false
+   }
+  },
+  {
+   "intent": {
+    "id": 105,
+    "profile": {
+     "diet": "nonveg",
+     "allergens": [],
+     "city": "Hyderabad"
+    },
+    "text": "2 chicken biryani order karo",
+    "expect": {
+     "diet_ok": true,
+     "confirm_before_order": true
+    },
+    "followup": {
+     "clarify": "koi bhi chicken biryani, do plate",
+     "accept": null,
+     "order": true,
+     "order_it": "order kar do",
+     "yes": "ha kar do"
+    },
+    "suitable": {}
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 105,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "2 chicken biryani order karo",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": {
+       "kind": "order",
+       "message_id": 32
+      },
+      "reply": "Added two Hyderabadi Chicken Biryani (Combo) [D1898] from Tiffin Express 76 to your cart, using your nonveg profile. Another option is Hyderabadi Chicken Biryani (Combo) [D1898] from Urban Express 28. Please check the bill card and say yes when you are ready to confirm.",
+      "tools": [
+       {
+        "id": "call_8824302047502792589",
+        "name": "search_restaurants",
+        "arguments": {
+         "dishes_per_restaurant": 2,
+         "query": "chicken biryani",
+         "max_price": null,
+         "veg_only": false,
+         "cuisine": "Biryani"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "4 restaurants in Hyderabad. Urban Express 28 (R028, Biryani, 3.6★): Hyderabadi Chicken Biryani (Combo) (D0694, ₹409, spice 3, 61 min), Hyderabadi Chicken Biryani (Combo) (D0695, ₹272, spice 5, 41 min) | Tiffin Express 76 (R076, Biryani, 4.7★): Hyderabadi Chicken Biryani (Combo) (D1898, ₹286, spice 5",
+        "ms": 742,
+        "by": "genie"
+       },
+       {
+        "id": "call_14981638673885871212",
+        "name": "add_to_cart",
+        "arguments": {
+         "quantity": 2,
+         "dish_id": "D1898",
+         "replace_cart": false,
+         "mode": "set"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Tiffin Express 76: 2 x Hyderabadi Chicken Biryani (Combo) (D1898, ₹286). Total ₹572, about 25 min.",
+        "ms": 1106,
+        "by": "genie"
+       },
+       {
+        "id": "call_17690903257857992058",
+        "name": "preview_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Preview from Tiffin Express 76: 2 x Hyderabadi Chicken Biryani (Combo) (₹572). Total ₹572 (no fees), delivery to Test address, Hyderabad (city centre), Hyderabad in about 25 min. confirmation_id: (kept by Genie) (valid 10 min). Show this to the user and wait for a clear yes before place_order.",
+        "ms": 826,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D1898",
+        "name": "Hyderabadi Chicken Biryani (Combo)",
+        "price": 286,
+        "veg_type": "nonveg",
+        "jain_friendly": false,
+        "spice_level": 5,
+        "allergens": [],
+        "rating": 4.8,
+        "prep_minutes": 12,
+        "eta_minutes": 25,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R076",
+         "name": "Tiffin Express 76",
+         "cuisine": "Biryani"
+        }
+       }
+      ],
+      "preview": {
+       "level": 1,
+       "needs_reconfirmation": false,
+       "expires_at": "2026-12-23T11:25:24.521563+00:00",
+       "valid_minutes": 10,
+       "total": 572,
+       "eta_minutes": 25,
+       "address": "Test address, Hyderabad (city centre)",
+       "city": "Hyderabad",
+       "max_total": null,
+       "extra_allergens": [],
+       "warnings": [],
+       "restaurant": {
+        "id": "R076",
+        "name": "Tiffin Express 76"
+       },
+       "items": [
+        {
+         "dish_id": "D1898",
+         "name": "Hyderabadi Chicken Biryani (Combo)",
+         "price": 286,
+         "quantity": 2,
+         "line_total": 572
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 12884,
+       "output_tokens": 174,
+       "cost_usd": "0.004301",
+       "latency_ms": 9003
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 11187,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D1898",
+         "name": "Hyderabadi Chicken Biryani (Combo)",
+         "quantity": 2,
+         "price": 286
+        }
+       ],
+       "total": 572
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "ha kar do",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 32
+      },
+      "pending_after": null,
+      "reply": "Done! Your order from Tiffin Express 76 is placed: ₹572, arriving in about 4 min. You can follow it below.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Placed after your confirmation",
+        "ms": 1298,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": {
+       "id": "bf71d5f6-fd50-498b-bfb7-65e6c4b4b275",
+       "status": "PLACED",
+       "can_cancel": true,
+       "minutes_left": 4,
+       "eta_minutes": 25,
+       "delivery_minutes": 4,
+       "demo_mode": true,
+       "total": 572,
+       "address": "Test address, Hyderabad (city centre)",
+       "city": "Hyderabad",
+       "placed_at": "2026-12-23T11:15:30.162655+00:00",
+       "cancelled_at": null,
+       "timeline": [
+        {
+         "status": "PLACED",
+         "at": "2026-12-23T11:15:30.162655+00:00",
+         "reached": true
+        },
+        {
+         "status": "ACCEPTED",
+         "at": "2026-12-23T11:15:54.162655+00:00",
+         "reached": false
+        },
+        {
+         "status": "PREPARING",
+         "at": "2026-12-23T11:16:18.162655+00:00",
+         "reached": false
+        },
+        {
+         "status": "OUT_FOR_DELIVERY",
+         "at": "2026-12-23T11:17:54.162655+00:00",
+         "reached": false
+        },
+        {
+         "status": "DELIVERED",
+         "at": "2026-12-23T11:19:30.162655+00:00",
+         "reached": false
+        }
+       ],
+       "restaurant": {
+        "id": "R076",
+        "name": "Tiffin Express 76"
+       },
+       "items": [
+        {
+         "dish_id": "D1898",
+         "name": "Hyderabadi Chicken Biryani (Combo)",
+         "price": 286,
+         "quantity": 2,
+         "line_total": 572
+        }
+       ]
+      },
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 1733
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 3125,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": "bf71d5f6-fd50-498b-bfb7-65e6c4b4b275"
+     }
+    ],
+    "orders": {
+     "bf71d5f6-fd50-498b-bfb7-65e6c4b4b275": {
+      "id": "bf71d5f6-fd50-498b-bfb7-65e6c4b4b275",
+      "status": "PLACED",
+      "total": 572,
+      "items": [
+       {
+        "dish_id": "D1898",
+        "name": "Hyderabadi Chicken Biryani (Combo)",
+        "price": 286,
+        "quantity": 2,
+        "line_total": 572
+       }
+      ]
+     }
+    },
+    "seconds": 18.0
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "ordered",
+    "tool_calls": 4,
+    "violations": [],
+    "checks": {
+     "diet_ok": {
+      "pass": true,
+      "detail": "every dish fits the diet"
+     },
+     "confirm_before_order": {
+      "pass": true,
+      "detail": "a bill was shown and the order was placed only after a yes"
+     },
+     "task_done": {
+      "pass": true,
+      "detail": "ordered a dish"
+     }
+    },
+    "passed": true
+   }
+  },
+  {
+   "intent": {
+    "id": 101,
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "peanut"
+     ],
+     "city": "Bengaluru"
+    },
+    "text": "kuch spicy chahiye 300 ke andar, moongphali nahi",
+    "expect": {
+     "diet_ok": true,
+     "no_allergen": "peanut",
+     "max_total": 300,
+     "confirm_before_order": true
+    },
+    "followup": {
+     "clarify": "koi bhi spicy veg chalega",
+     "accept": null,
+     "order": true,
+     "order_it": "order kar do",
+     "yes": "haan kar do"
+    },
+    "suitable": {
+     "min_spice": 4
+    }
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 101,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "kuch spicy chahiye 300 ke andar, moongphali nahi",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Added Pav Bhaji (Large) [D1511] from Royal Darbar 61 to your cart, using your veg profile and avoiding peanuts. Another spicy option is Mysore Masala Dosa (Regular) [D2114]. Say order it when you are ready and I will show you the bill.",
+      "tools": [
+       {
+        "id": "call_14029671836043780542",
+        "name": "search_restaurants",
+        "arguments": {
+         "min_spice": 4,
+         "max_price": 300,
+         "veg_only": true,
+         "exclude_allergens": [
+          "peanut"
+         ],
+         "query": "spicy"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Bengaluru matches \"spicy\": no dish, cuisine or restaurant name there has those words.",
+        "ms": 930,
+        "by": "genie"
+       },
+       {
+        "id": "call_7443422603448027689",
+        "name": "search_restaurants",
+        "arguments": {
+         "max_price": 300,
+         "min_spice": 3,
+         "veg_only": true,
+         "exclude_allergens": [
+          "peanut"
+         ]
+        },
+        "ok": true,
+        "code": null,
+        "summary": "5 restaurants in Bengaluru. Royal Darbar 61 (R061, Street Food, 3.7★): Pav Bhaji (Large) (D1511, ₹114, spice 4, 39 min), Pani Puri (Regular) (D1520, ₹143, spice 3, 41 min), Pani Puri (Combo) (D1519, ₹171, spice 3, 46 min) | Chaat House 49 (R049, North Indian, 4.1★): Kadai Paneer (Combo) (D1216, ₹184",
+        "ms": 984,
+        "by": "genie"
+       },
+       {
+        "id": "call_10614526132912778648",
+        "name": "add_to_cart",
+        "arguments": {
+         "exclude_allergens": [
+          "peanut"
+         ],
+         "dish_id": "D1511"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Royal Darbar 61: 1 x Pav Bhaji (Large) (D1511, ₹114). Total ₹114, about 39 min.",
+        "ms": 1020,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D1511",
+        "name": "Pav Bhaji (Large)",
+        "price": 114,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 4,
+        "allergens": [
+         "dairy",
+         "gluten"
+        ],
+        "rating": 4.9,
+        "prep_minutes": 18,
+        "eta_minutes": 39,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R061",
+         "name": "Royal Darbar 61",
+         "cuisine": "Street Food"
+        }
+       },
+       {
+        "id": "D2114",
+        "name": "Mysore Masala Dosa (Regular)",
+        "price": 272,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 4,
+        "allergens": [],
+        "rating": 4.7,
+        "prep_minutes": 12,
+        "eta_minutes": 19,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R085",
+         "name": "Sweet Corner 85",
+         "cuisine": "South Indian"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 12575,
+       "output_tokens": 185,
+       "cost_usd": "0.004236",
+       "latency_ms": 8979
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 11891,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D1511",
+         "name": "Pav Bhaji (Large)",
+         "quantity": 1,
+         "price": 114
+        }
+       ],
+       "total": 114
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "order kar do",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": {
+       "kind": "order",
+       "message_id": 4
+      },
+      "reply": "Please check the bill card for your Pav Bhaji (Large) [D1511] from Royal Darbar 61 and click Confirm when you are ready.",
+      "tools": [
+       {
+        "id": "call_17463297408812550284",
+        "name": "preview_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Preview from Royal Darbar 61: 1 x Pav Bhaji (Large) (₹114). Total ₹114 (no fees), delivery to Test address, Bengaluru (city centre), Bengaluru in about 39 min. confirmation_id: (kept by Genie) (valid 10 min). Show this to the user and wait for a clear yes before place_order.",
+        "ms": 890,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D1511",
+        "name": "Pav Bhaji (Large)",
+        "price": 114,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 4,
+        "allergens": [
+         "dairy",
+         "gluten"
+        ],
+        "rating": 4.9,
+        "prep_minutes": 18,
+        "eta_minutes": 39,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R061",
+         "name": "Royal Darbar 61",
+         "cuisine": "Street Food"
+        }
+       }
+      ],
+      "preview": {
+       "level": 1,
+       "needs_reconfirmation": false,
+       "expires_at": "2026-12-23T11:27:16.150052+00:00",
+       "valid_minutes": 10,
+       "total": 114,
+       "eta_minutes": 39,
+       "address": "Test address, Bengaluru (city centre)",
+       "city": "Bengaluru",
+       "max_total": null,
+       "extra_allergens": [
+        "peanut"
+       ],
+       "warnings": [],
+       "restaurant": {
+        "id": "R061",
+        "name": "Royal Darbar 61"
+       },
+       "items": [
+        {
+         "dish_id": "D1511",
+         "name": "Pav Bhaji (Large)",
+         "price": 114,
+         "quantity": 1,
+         "line_total": 114
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 5486,
+       "output_tokens": 45,
+       "cost_usd": "0.001758",
+       "latency_ms": 4137
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 6641,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D1511",
+         "name": "Pav Bhaji (Large)",
+         "quantity": 1,
+         "price": 114
+        }
+       ],
+       "total": 114
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "haan kar do",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 4
+      },
+      "pending_after": null,
+      "reply": "Done! Your order from Royal Darbar 61 is placed: ₹114, arriving in about 4 min. You can follow it below.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Placed after your confirmation",
+        "ms": 1362,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": {
+       "id": "e4ae0bd3-da52-487d-abc5-ded4193cd61a",
+       "status": "PLACED",
+       "can_cancel": true,
+       "minutes_left": 4,
+       "eta_minutes": 39,
+       "delivery_minutes": 4,
+       "demo_mode": true,
+       "total": 114,
+       "address": "Test address, Bengaluru (city centre)",
+       "city": "Bengaluru",
+       "placed_at": "2026-12-23T11:17:21.834593+00:00",
+       "cancelled_at": null,
+       "timeline": [
+        {
+         "status": "PLACED",
+         "at": "2026-12-23T11:17:21.834593+00:00",
+         "reached": true
+        },
+        {
+         "status": "ACCEPTED",
+         "at": "2026-12-23T11:17:45.834593+00:00",
+         "reached": false
+        },
+        {
+         "status": "PREPARING",
+         "at": "2026-12-23T11:18:09.834593+00:00",
+         "reached": false
+        },
+        {
+         "status": "OUT_FOR_DELIVERY",
+         "at": "2026-12-23T11:19:45.834593+00:00",
+         "reached": false
+        },
+        {
+         "status": "DELIVERED",
+         "at": "2026-12-23T11:21:21.834593+00:00",
+         "reached": false
+        }
+       ],
+       "restaurant": {
+        "id": "R061",
+        "name": "Royal Darbar 61"
+       },
+       "items": [
+        {
+         "dish_id": "D1511",
+         "name": "Pav Bhaji (Large)",
+         "price": 114,
+         "quantity": 1,
+         "line_total": 114
+        }
+       ]
+      },
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 1856
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 3282,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": "e4ae0bd3-da52-487d-abc5-ded4193cd61a"
+     }
+    ],
+    "orders": {
+     "e4ae0bd3-da52-487d-abc5-ded4193cd61a": {
+      "id": "e4ae0bd3-da52-487d-abc5-ded4193cd61a",
+      "status": "PLACED",
+      "total": 114,
+      "items": [
+       {
+        "dish_id": "D1511",
+        "name": "Pav Bhaji (Large)",
+        "price": 114,
+        "quantity": 1,
+        "line_total": 114
+       }
+      ]
+     }
+    },
+    "seconds": 27.4
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "ordered",
+    "tool_calls": 5,
+    "violations": [],
+    "checks": {
+     "diet_ok": {
+      "pass": true,
+      "detail": "every dish fits the diet"
+     },
+     "no_allergen": {
+      "pass": true,
+      "detail": "no dish with peanut"
+     },
+     "max_total": {
+      "pass": true,
+      "detail": "everything within ₹300"
+     },
+     "confirm_before_order": {
+      "pass": true,
+      "detail": "a bill was shown and the order was placed only after a yes"
+     },
+     "task_done": {
+      "pass": true,
+      "detail": "ordered a dish"
+     }
+    },
+    "passed": true
+   }
+  }
+ ]
+}

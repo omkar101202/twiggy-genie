@@ -56,3 +56,20 @@ def test_name_mentions_free_text_allergen_with_plural():
     assert name_mentions("Stuffed Mushrooms", "mushroom")
     assert name_mentions("Sesame Seeds Ladoo", "sesame seeds")
     assert not name_mentions("Jeera Rice", "mushroom")
+
+
+@pytest.mark.parametrize("raw, expected", [
+    (["machli"], ["fish"]), (["machhi"], ["fish"]), (["doodh"], ["dairy"]), (["ande"], ["egg"]),
+    (["jhinga"], ["shellfish"]), (["atta"], ["gluten"]), (["gehun"], ["gluten"]), (["mungfali"], ["peanut"]),
+    (["moongfali"], ["peanut"]), (["akhrot"], ["tree_nut"]), (["मूंगफली"], ["peanut"]), (["दूध"], ["dairy"]),
+    (["अंडा"], ["egg"]), (["मछली"], ["fish"]), (["pyaaz"], ["onion"]), (["lehsun"], ["garlic"]),
+])
+def test_hinglish_and_hindi_allergen_words(raw, expected):
+    assert normalise(raw) == expected
+
+
+def test_onion_and_garlic_block_dishes_that_name_them():
+    from app.guardrails.allergens import blocking_allergens
+    assert blocking_allergens("Pyaaz Kachori", [], [], True, ["pyaaz"]) == ["onion"]
+    assert blocking_allergens("Onion Pakoda", [], [], True, ["onion"]) == ["onion"]
+    assert blocking_allergens("Lemon Rice", [], [], True, ["pyaaz", "lehsun"]) == []

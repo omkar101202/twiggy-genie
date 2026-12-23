@@ -222,6 +222,44 @@ def _diet_words_as_filters(f: SearchFilters) -> tuple[SearchFilters, list[str]]:
                    exclude_allergens=list(f.exclude_allergens or []) + q.allergens + c.allergens), moved
 
 
+# Everyday (often Hinglish) food words that no dish name uses, and dish words that do. Only a hint for
+# the next search: what may be added is still decided by the user's own words (guardrails/requests.py).
+SEARCH_HINTS = {
+    **dict.fromkeys(("roti", "rotis", "chapati", "chapatis", "chapathi", "phulka", "naan"),
+                    ("paratha", "puri", "bhature")),
+    **dict.fromkeys(("sabji", "sabzi", "subzi", "sabjee", "sabzee", "sabziyan"),
+                    ("paneer", "aloo", "dal", "chole", "kadai")),
+    **dict.fromkeys(("chawal", "chaawal", "pulao"), ("rice", "biryani", "khichdi")),
+    **dict.fromkeys(("daal",), ("dal",)), **dict.fromkeys(("chana", "chhole", "chole"), ("chole",)),
+    **dict.fromkeys(("murgh", "murg", "murga", "murgi"), ("chicken",)),
+    **dict.fromkeys(("gosht",), ("mutton",)), **dict.fromkeys(("anda", "ande"), ("egg",)),
+    **dict.fromkeys(("machli", "machhli", "machhi", "macchi"), ("fish",)),
+    **dict.fromkeys(("jhinga", "jheenga"), ("prawn",)),
+    **dict.fromkeys(("meetha", "mithai", "sweet", "sweets", "dessert", "desserts"),
+                    ("gulab jamun", "rasmalai", "custard", "brownie")),
+    **dict.fromkeys(("nashta", "breakfast", "tiffin"), ("idli", "dosa", "upma", "vada")),
+    **dict.fromkeys(("combo", "combos", "meal", "meals"), ("thali",)),
+}
+
+
+def _word_hint(query_terms: list[str], pairs: list) -> dict | None:
+    """When no dish matched every word: which words match on their own here, and dish words to try for the
+    ones that don't, so the next search can find something ("roti sabji" -> paneer, dal). `pairs`: the
+    dishes this user could order here (open restaurant, their diet), so every word suggested finds one."""
+    if not query_terms:
+        return None
+
+    def finds(words: list[str]) -> bool:
+        return any(_all_terms_match(words, [d.name, r.cuisine, r.name]) for d, r in pairs)
+    found = [w for w in query_terms if finds([w])]
+    instead = {w: tried for w in query_terms if w not in found and w in SEARCH_HINTS
+               if (tried := [x for x in SEARCH_HINTS[w] if finds(x.split())])}
+    words = list(dict.fromkeys(found + [x for v in instead.values() for x in v]))
+    if not words or (len(query_terms) == 1 and not instead):
+        return None
+    return {"words_found_alone": found, "try_instead": instead, "search_again_with": words}
+
+
 def search(db: Db, profile: Profile, f: SearchFilters) -> dict:
     """Restaurants in the user's city with their best safe dishes, and why dishes were left out."""
     check_filters(f)
@@ -248,6 +286,9 @@ def search(db: Db, profile: Profile, f: SearchFilters) -> dict:
                                               restaurants[d.restaurant_id].name])
             and _all_terms_match(cuisine_terms, [restaurants[d.restaurant_id].cuisine])]
     matched = len(pool)
+    word_hint = _word_hint(query_terms, [
+        (d, restaurants[d.restaurant_id]) for d in dishes if restaurants[d.restaurant_id].is_open
+        and diet_block_reason(profile.diet, d.veg_type, d.jain_friendly) is None]) if not pool else None
     removed: list[dict] = []
     etas = {d.id: _dish_eta(d, r, profile) for d, r in pool}
 
@@ -305,6 +346,7 @@ def search(db: Db, profile: Profile, f: SearchFilters) -> dict:
         "explanation": None if pool else explain(f, profile.city, matched, removed),
         "used_as_filters": moved,
         "cuisine_searched_as_text": cuisine_as_text,
+        "word_hint": word_hint,
         "searched": {"query": f.query, "cuisine": f.cuisine, "veg_only": f.veg_only,
                      "exclude_allergens": list(f.exclude_allergens or [])},
     }

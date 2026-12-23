@@ -119,6 +119,18 @@ def _refuse(db: Db, allergens_changed: bool, error: AppError):
 
 # --- changing the cart -----------------------------------------------------------
 
+def add_extra_allergens(db: Db, profile: Profile, terms: list[str]) -> list[str]:
+    """Allergens the user stated in chat (guardrails/requests.stated_allergens): they only add to the
+    cart's extra_allergens, which clear when the order is placed or the cart is emptied."""
+    cart = lock_cart(db, profile.user_id)
+    merged = allergen_rules.normalise(list(cart.extra_allergens) + list(terms))
+    if merged != list(cart.extra_allergens):
+        cart.extra_allergens = merged
+        _touch(cart)
+        db.flush()
+    return merged
+
+
 def change_item(db: Db, profile: Profile, change: CartChange) -> dict:
     """Add a dish, change its quantity or remove it (quantity 0). Returns the cart."""
     extra = check_change(change)

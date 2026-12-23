@@ -6,9 +6,11 @@
     python -m evals.run --base-url https://... --only 1   against a running site, with eval tokens
     python -m evals.run --resume evals/results/<file>.json   finish a stopped run (redoes infra errors)
     python -m evals.run --readme             also put the results table in the README
+    python -m evals.run --set hinglish       the 5 Hinglish intents (hinglish.json), reported apart
 
 Each run records the date, the commit, the models that answered each message and the time limit per
-intent. Results go to evals/results/<date-time>.json (every message and step) and evals/results/latest.md.
+intent. Results go to evals/results/<date-time>.json (every message and step) and evals/results/latest.md
+(Hinglish: hinglish-<date-time>.json, latest-hinglish.md, and its own README section).
 """
 import argparse
 import json
@@ -27,7 +29,8 @@ from evals.report import markdown, per_intent, summarise
 
 RESULTS = Path(__file__).resolve().parent / "results"
 README = Path(__file__).resolve().parents[2] / "README.md"
-START, END = "<!-- evals:start -->", "<!-- evals:end -->"
+MARKERS = {"main": ("<!-- evals:start -->", "<!-- evals:end -->"),
+           "hinglish": ("<!-- hinglish-evals:start -->", "<!-- hinglish-evals:end -->")}
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
@@ -43,7 +46,9 @@ def _commit() -> str:
 
 
 def _args(argv):
-    p = argparse.ArgumentParser(prog="python -m evals.run", description="Run Genie's 40 eval intents.")
+    p = argparse.ArgumentParser(prog="python -m evals.run", description="Run Genie's eval intents.")
+    p.add_argument("--set", choices=facts_module.SETS, default="main",
+                   help="main: the 40 intents (default); hinglish: the 5 Hinglish ones, reported apart")
     p.add_argument("--only", help="comma-separated intent ids, e.g. 1,4,5")
     p.add_argument("--repeat", type=int, default=1, help="runs per intent (default 1)")
     p.add_argument("--base-url", help="a running Twiggy site; default: a throwaway local copy")
@@ -58,8 +63,8 @@ def _args(argv):
     return a
 
 
-def _select(only: str | None) -> list[dict]:
-    intents = facts_module.intents()
+def _select(only: str | None, set_name: str = "main") -> list[dict]:
+    intents = facts_module.intents(set_name)
     if not only:
         return intents
     wanted = {int(x) for x in only.split(",") if x.strip()}
@@ -74,7 +79,8 @@ def _write(path: Path, meta: dict, results: list[dict]) -> None:
                     encoding="utf-8")
 
 
-def _readme(table: str) -> None:
+def _readme(table: str, set_name: str = "main") -> None:
+    START, END = MARKERS[set_name]
     text = README.read_text(encoding="utf-8")
     if START not in text or END not in text:
         raise SystemExit(f"README.md needs {START} and {END} around the results section")
@@ -84,7 +90,7 @@ def _readme(table: str) -> None:
 
 
 def _evaluate(base_url: str, args, intents, meta, results, out: Path) -> None:
-    facts, follow = facts_module.load(), facts_module.followups()
+    facts, follow = facts_module.load(), facts_module.followups(meta.get("set", "main"))
     done = {(r["intent"]["id"], r["repeat"]) for r in results if r["grade"]["status"] != INFRA}
     results[:] = [r for r in results if (r["intent"]["id"], r["repeat"]) in done]
     with httpx.Client(base_url=base_url, timeout=args.time_limit) as http:
@@ -118,6 +124,7 @@ def _print_run(intent: dict, k: int, run: dict, graded: dict) -> None:
 
 def _regrade(path: Path, readme: bool = False) -> int:
     saved = json.loads(path.read_text(encoding="utf-8"))
+    set_name = saved["meta"].get("set", "main")
     facts = facts_module.load()
     print(f"Regrading {path.name} (run on {saved['meta']['date']}, commit {saved['meta']['commit']}) "
           f"with the current graders")
@@ -126,7 +133,7 @@ def _regrade(path: Path, readme: bool = False) -> int:
         _print_run(r["intent"], r["repeat"], r["run"], r["grade"])
     table = markdown(saved["meta"], summarise(saved["results"]), per_intent(saved["results"]))
     if readme:
-        _readme(table)
+        _readme(table, set_name)
     print()
     print(table)
     return 0
@@ -137,20 +144,22 @@ def main(argv=None) -> int:
     args = _args(argv)
     if args.regrade:
         return _regrade(args.regrade, args.readme)
-    intents = _select(args.only)
     RESULTS.mkdir(exist_ok=True)
     now = datetime.now(IST)
     if args.resume:
         saved = json.loads(args.resume.read_text(encoding="utf-8"))
         meta, results, out = saved["meta"], saved["results"], args.resume
-    else:
+        args.set = meta.get("set", "main")
+    intents = _select(args.only, args.set)
+    if not args.resume:
         from app.core.settings import get_settings
         s = get_settings()
-        meta = {"date": now.strftime("%d %b %Y %H:%M IST"), "commit": _commit(),
+        meta = {"date": now.strftime("%d %b %Y %H:%M IST"), "commit": _commit(), "set": args.set,
                 "target": args.base_url or "local throwaway database", "repeat": args.repeat,
                 "time_limit": int(args.time_limit), "intents": [i["id"] for i in intents],
                 "configured_models": None if args.base_url else [s.llm_model, s.llm_fallback_model]}
-        results, out = [], RESULTS / f"{now.strftime('%Y%m%d-%H%M%S')}.json"
+        prefix = "" if args.set == "main" else f"{args.set}-"
+        results, out = [], RESULTS / f"{prefix}{now.strftime('%Y%m%d-%H%M%S')}.json"
     print(f"Evals: {len(intents)} intent(s) x {args.repeat} on {meta['target']} (commit {meta['commit']})")
     if args.base_url:
         _evaluate(args.base_url.rstrip("/"), args, intents, meta, results, out)
@@ -162,9 +171,10 @@ def main(argv=None) -> int:
     meta["summary"] = summary
     _write(out, meta, results)
     table = markdown(meta, summary, rows)
-    (RESULTS / "latest.md").write_text(table, encoding="utf-8")
+    latest = "latest.md" if meta.get("set", "main") == "main" else f"latest-{meta['set']}.md"
+    (RESULTS / latest).write_text(table, encoding="utf-8")
     if args.readme:
-        _readme(table)
+        _readme(table, meta.get("set", "main"))
     print()
     print(table)
     print(f"Details: {out}")

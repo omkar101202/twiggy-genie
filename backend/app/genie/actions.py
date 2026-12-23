@@ -5,7 +5,8 @@
             If the cart changed, or the preview expired or was used, nothing is placed: a new preview is shown.
 - outdated: Confirm on a card that isn't the current preview -> nothing is placed; a new preview is shown.
 - cancel / replace: a clear yes -> cancel_order / add_to_cart with replace_cart, as asked.
-- declined: a clear no -> nothing happens.
+- declined: a clear no (or the No button) -> nothing happens.
+- stale_question: Yes / No on a question that is no longer open -> nothing happens, and the reply says so.
 - reorder:  an "Order again" chip -> add_to_cart of that dish (one).
 - repeat_last: "same as last time" -> the latest order that wasn't cancelled. If every dish can be ordered,
             they are added and the bill is shown (today's prices); otherwise nothing is added, the reply says
@@ -29,6 +30,7 @@ STALE_REASONS = {
     "CONFIRMATION_NOT_FOUND": "That preview is out of date, so I didn't place it.",
 }
 OUTDATED = "That preview is out of date, so I didn't place it."
+STALE_QUESTION = "That question is no longer open, so I didn't change anything. Tell me what you'd like."
 DECLINED = {
     "order": "Okay, I won't place it. Your cart is still here whenever you're ready.",
     "cancel": "Okay, I won't cancel it. Your order carries on as before.",
@@ -165,7 +167,7 @@ async def _reorder(steps: _Steps, pending: dict) -> Events:
                         f"Total ₹{out.data['total']}. Say \"order it\" when you're ready.")
     elif out.code == "RESTAURANT_CONFLICT":
         steps.turn.pending = {"kind": "replace_cart", "dish_id": pending["dish_id"], "quantity": 1, "mode": "add",
-                              "exclude_allergens": []}
+                              "exclude_allergens": [], "name": pending.get("name")}
         yield steps.say("Your cart has dishes from another restaurant. Should I empty it and start a new cart "
                         "with this dish?")
     else:
@@ -229,6 +231,9 @@ async def run_action(action: str, pending: dict | None, tools: McpToolClient, tu
     steps = _Steps(tools, turn)
     if action == "declined":
         yield steps.say(DECLINED[pending["kind"]])
+        return
+    if action == "stale_question":
+        yield steps.say(STALE_QUESTION)
         return
     several = bool(pending and pending.get("items"))
     flow = {"place": lambda: _place(steps, pending), "outdated": lambda: _new_preview(steps, OUTDATED),

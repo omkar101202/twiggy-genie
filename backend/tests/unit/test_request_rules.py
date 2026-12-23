@@ -113,3 +113,65 @@ def test_asking_to_repeat_the_last_order(message):
 ])
 def test_other_messages_are_not_a_repeat(message):
     assert not asks_for_repeat(message)
+
+
+@pytest.mark.parametrize("message", [
+    "pichli baar wala", "pichli baar wala order kar do", "pichhli baar jaisa", "pichla order phir se",
+    "wahi order kar do", "same wala order kar do", "last time wala",
+])
+def test_asking_to_repeat_in_hinglish(message):
+    assert asks_for_repeat(message)
+
+
+@pytest.mark.parametrize("message", ["pichla order kahan hai", "pichla order track karo", "pichla order cancel karo",
+                                     "wahi order kab aayega"])
+def test_asking_about_the_last_order_in_hinglish_is_not_a_repeat(message):
+    assert not asks_for_repeat(message)
+
+
+# --- allergens stated in a chat message (step 12.3) ----------------------------------------------------
+
+from app.guardrails.requests import stated_allergens  # noqa: E402
+
+
+@pytest.mark.parametrize("message, expected", [
+    ("doodh se allergy hai", ["dairy"]),
+    ("bina mungfali", ["peanut"]),
+    ("moongphali nahi", ["peanut"]),
+    ("pyaaz mat daalna", ["onion"]),
+    ("jain khana dikhao, pyaaz lehsun bilkul nahi", ["garlic", "onion"]),
+    ("mujhe machli se allergy hai", ["fish"]),
+    ("anda nahi chahiye", ["egg"]),
+    ("I am allergic to dairy and gluten", ["dairy", "gluten"]),
+    ("no peanuts please", ["peanut"]),
+    ("without egg", ["egg"]),
+    ("avoid soy", ["soy"]),
+    ("peanut allergy hai", ["peanut"]),
+    ("gluten free pasta", ["gluten"]),
+    ("no seafood", ["fish", "shellfish"]),
+    ("mujhe मूंगफली से एलर्जी है", ["peanut"]),
+    ("दूध नहीं", ["dairy"]),
+])
+def test_an_allergen_word_with_an_avoid_word_counts(message, expected):
+    assert stated_allergens(message) == expected
+
+
+@pytest.mark.parametrize("message", [
+    "anda curry jaisa kuch", "anda curry jaisa kuch order kar do", "egg fried rice order karo",
+    "paneer tikka chahiye", "machli fry do", "doodh wali chai", "mujhe anda pasand hai", "", None,
+])
+def test_an_allergen_word_alone_is_food_not_an_allergy(message):
+    assert stated_allergens(message) == []
+
+
+def test_an_avoid_word_belongs_to_its_own_part_of_the_message():
+    assert stated_allergens("paneer nahi, anda curry chahiye") == ["dairy"]  # egg isn't avoided
+    assert stated_allergens("anda curry do, no peanuts") == ["peanut"]
+    assert stated_allergens("paneer nahi anda curry chahiye") == ["dairy"]  # "nahi" goes with what's before it
+
+
+def test_a_dish_word_before_nahi_or_after_bina_is_not_asked_for():
+    vocab = frozenset({"paneer", "dal", "tikka"})
+    assert asked_dish_words("paneer nahi, dal do", vocab) == ["dal"]
+    assert asked_dish_words("paneer tikka bilkul nahi, dal chahiye", vocab) == ["dal"]
+    assert asked_dish_words("bina paneer kuch dal", vocab) == ["dal"]

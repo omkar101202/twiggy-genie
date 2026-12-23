@@ -3,7 +3,8 @@
 - A user names a dish when their message has words that appear in dish names in the catalogue
   ("chicken biryani", "egg fried rice", "masala dosa"). Size and filler words ("regular", "combo", "veg")
   don't count, and nor do words after "no", "without", "not", "avoid" or "allergic to", or before "free"
-  ("no peanuts", "gluten free"). Generic requests ("something spicy", "a dessert", "jain lunch") name no dish.
+  ("no peanuts", "gluten free"), nor words just before "nahi" or "mat" ("paneer nahi"). Generic requests
+  ("something spicy", "a dessert", "jain lunch") name no dish.
 - A dish matches when its name has every word the user named (singular or plural). Anything else is an
   alternative: Genie may offer it, but it goes in the cart only after the user agrees (genie/loop.py).
 - Amounts the user stated are the numbers in their own messages ("under 300", "₹2,000"). A max_total that
@@ -14,11 +15,12 @@
 import re
 from dataclasses import dataclass, field
 
-from app.guardrails.allergens import KNOWN, normalise
+from app.guardrails.allergens import AVOIDABLE, KNOWN, normalise
 
 GENERIC = {"combo", "large", "regular", "special", "veg", "small", "medium", "half", "full", "plate", "and", "with",
            "of", "the", "in", "style"}
-NEGATORS = {"no", "without", "not", "avoid", "except", "minus", "allergic"}
+NEGATORS = {"no", "without", "not", "avoid", "except", "minus", "allergic", "bina"}
+NEGATED_AFTER = {"nahi", "nahin", "mat"}  # "paneer nahi, dal do": paneer isn't asked for
 SKIP_AFTER_NEGATOR = 2  # "no peanuts", "allergic to soy", "without dairy please"
 
 
@@ -39,7 +41,10 @@ def dish_vocabulary(dish_names) -> frozenset[str]:
 
 def asked_dish_words(message: str, vocabulary: frozenset[str]) -> list[str]:
     """The dish words the user named in this message, in order; [] for a generic request."""
-    words, out, skip = _words(message), [], 0
+    clauses = [_words(c) for c in CLAUSE_BREAK.split((message or "").lower())]
+    words = [w for c in clauses for w in c]
+    clause_of = [k for k, c in enumerate(clauses) for _ in c]
+    out, skip = [], 0
     for i, w in enumerate(words):
         if w in NEGATORS:
             skip = SKIP_AFTER_NEGATOR + (1 if w == "allergic" else 0)  # "allergic to soy"
@@ -48,6 +53,9 @@ def asked_dish_words(message: str, vocabulary: frozenset[str]) -> list[str]:
             skip -= 1
             continue
         if i + 1 < len(words) and words[i + 1] == "free":  # "gluten free"
+            continue
+        if any(words[j] in NEGATED_AFTER and clause_of[j] == clause_of[i]  # "paneer tikka bilkul nahi"
+               for j in range(i + 1, min(i + 4, len(words)))):
             continue
         s = _singular(w)
         if s in vocabulary and s not in out:
@@ -134,17 +142,75 @@ def search_words(text: str | None) -> SearchWords:
     return out
 
 
+# An allergen word in a chat message counts only next to an avoid word: before it ("no peanuts", "bina
+# mungfali", "allergic to soy") or after it ("moongphali nahi", "doodh se allergy hai", "pyaaz mat daalna").
+# "anda curry jaisa kuch" names egg as food, not as something to avoid, so it adds nothing.
+AVOID_BEFORE = {"no", "without", "avoid", "bina", "allergic", "allergy", "बिना"}
+AVOID_AFTER = {"nahi", "nahin", "mat", "allergy", "allergic", "free", "नहीं", "मत", "एलर्जी"}
+SKIP_NEAR_AVOID = {"to", "from", "se", "ki", "ka", "ke", "ko", "bilkul", "ekdum", "bhi", "hai", "hain", "any",
+                   "से", "की", "का", "के", "बिल्कुल", "भी"}
+JOINERS = {"and", "or", "aur", "ya", "&", "और", "या"}
+CLAUSE_BREAK = re.compile(r"[,.;!?।\n]|\b(?:but|lekin|magar|par)\b")
+TOKEN = re.compile(r"[\u0900-\u0963\u0966-\u097F]+|[a-z]+|&")
+
+
+def _avoidable(words: list[str], i: int) -> tuple[list[str], int]:
+    """Allergens (or onion, garlic) named at words[i], one or two words, and how many words that took."""
+    for n in (2, 1):
+        if i + n <= len(words):
+            found = normalise([" ".join(words[i:i + n])])
+            if found and set(found) <= AVOIDABLE:
+                return found, n
+    return [], 0
+
+
+def _next_word(words: list[str], i: int, step: int) -> str:
+    while 0 <= i < len(words) and words[i] in SKIP_NEAR_AVOID:
+        i += step
+    return words[i] if 0 <= i < len(words) else ""
+
+
+def stated_allergens(message: str) -> list[str]:
+    """Allergens the user says to avoid in this message: an allergen word with an avoid word next to it
+    (a few small words like "se", "to", "bilkul" may sit between). A list shares one avoid word:
+    "pyaaz lehsun bilkul nahi", "allergic to dairy and gluten". Only adds; never removes."""
+    out: set[str] = set()
+    for clause in CLAUSE_BREAK.split((message or "").lower()):
+        words = TOKEN.findall(clause or "")
+        i = 0
+        while i < len(words):
+            group, j = [], i
+            while j < len(words):
+                found, n = _avoidable(words, j)
+                if not found:
+                    break
+                group += found
+                j += n
+                if j < len(words) - 1 and words[j] in JOINERS and _avoidable(words, j + 1)[0]:
+                    j += 1
+            if not group:
+                i += 1
+                continue
+            if _next_word(words, i - 1, -1) in AVOID_BEFORE or _next_word(words, j, 1) in AVOID_AFTER:
+                out.update(group)
+            i = j
+    return sorted(out)
+
+
 REPEAT = re.compile(
     r"\b(same as (last time|before|last order)|(the )?same (thing |order )?again|(my|the) usual"
     r"|repeat (my |the )?(last |previous )?order|(re-?order|order) (my |the )?(last|previous) order( again)?"
-    r"|(my |the )?(last|previous) order again|what i (had|ordered|got) last time)\b")
+    r"|(my |the )?(last|previous) order again|what i (had|ordered|got) last time"
+    # Hinglish: "pichli baar wala", "wahi order", "same wala", "last time wala", "pichla order phir se"
+    r"|pichh?li (baar|bar|dafa) (wala|vala|jaisa|ka|ki)|pichh?la order (phir se|fir se|dobara|again)"
+    r"|wahi (order|wala)|same (wala|vala)|last time (wala|vala|jaisa))\b")
 
 
 def asks_for_repeat(message: str) -> bool:
     """"Same as last time", "my usual", "repeat my last order": repeat the latest order that wasn't
     cancelled. Asking about the last order ("track my last order", "cancel my last order") doesn't count."""
     text = re.sub(r"\s+", " ", (message or "").lower()).strip()
-    if re.search(r"\b(track|where|cancel|status|stop)\b", text):
+    if re.search(r"\b(track|where|cancel|status|stop|kahan|kaha|kidhar|kab)\b", text):
         return False
     return bool(REPEAT.search(text))
 

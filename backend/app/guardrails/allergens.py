@@ -24,7 +24,20 @@ ALIASES: dict[str, tuple[str, ...]] = {
     "prawn": ("shellfish",), "prawns": ("shellfish",), "shrimp": ("shellfish",), "shrimps": ("shellfish",),
     "crab": ("shellfish",), "lobster": ("shellfish",), "shell fish": ("shellfish",),
     "fishes": ("fish",), "seafood": ("fish", "shellfish"), "sea food": ("fish", "shellfish"),
+    # Hinglish
+    "mungfali": ("peanut",), "moongfali": ("peanut",), "mungphali": ("peanut",), "moongphalli": ("peanut",),
+    "akhrot": ("tree_nut",), "doodh": ("dairy",), "dudh": ("dairy",), "ande": ("egg",), "anday": ("egg",),
+    "machli": ("fish",), "machhli": ("fish",), "machhi": ("fish",), "macchi": ("fish",), "machi": ("fish",),
+    "jhinga": ("shellfish",), "jheenga": ("shellfish",), "atta": ("gluten",), "aata": ("gluten",),
+    "gehun": ("gluten",), "gehu": ("gluten",),
+    # Hindi script
+    "मूंगफली": ("peanut",), "मूँगफली": ("peanut",), "दूध": ("dairy",), "अंडा": ("egg",), "अंडे": ("egg",),
+    "मछली": ("fish",), "झींगा": ("shellfish",), "गेहूं": ("gluten",), "गेहूँ": ("gluten",),
+    # Not allergens in the data, but often avoided: only dish names can match them
+    "pyaaz": ("onion",), "pyaz": ("onion",), "pyaj": ("onion",), "kanda": ("onion",), "प्याज": ("onion",),
+    "lehsun": ("garlic",), "lahsun": ("garlic",), "lasun": ("garlic",), "लहसुन": ("garlic",),
 }
+AVOIDABLE = frozenset(KNOWN) | {"onion", "garlic"}  # what a chat message can add (guardrails/requests.py)
 
 # Whole words in a dish name that imply an allergen.
 NAME_KEYWORDS: dict[str, tuple[str, ...]] = {

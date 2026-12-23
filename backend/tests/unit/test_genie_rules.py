@@ -141,3 +141,33 @@ def test_past_orders_are_part_of_the_context_marked_as_data():
     content = prompt.system_message(profile, cart, None, past)["content"]
     assert content.index(prompt.CONTEXT_PREFIX) < content.index("Past orders (newest first): " + past)
     assert "Past orders (newest first): none." in prompt.context_text(profile, cart)
+
+
+# --- the Yes / No buttons and a yes that names the dish (step 12.3) ------------------------------------
+
+@pytest.mark.parametrize("pending, answer, expected", [
+    ({"kind": "replace_cart", "message_id": 5}, ("yes", 5), "replace"),
+    ({"kind": "replace_cart", "message_id": 5}, ("no", 5), "declined"),
+    ({"kind": "cancel", "message_id": 5}, ("yes", 5), "cancel"),
+    ({"kind": "add", "message_id": 5}, ("yes", 5), "add"),
+    ({"kind": "repeat", "message_id": 5}, ("yes", 5), "repeat"),
+    ({"kind": "replace_cart", "message_id": 5}, ("yes", 4), "stale_question"),  # an older question
+    ({"kind": "order", "message_id": 5}, ("yes", 5), "stale_question"),  # a bill needs Confirm
+    (None, ("yes", 5), "stale_question"),
+])
+def test_what_a_button_does(pending, answer, expected):
+    assert chat.decide(pending, chat.ANSWER_TEXT[answer[0]], None, answer) == (expected, None)
+
+
+def test_a_yes_may_use_the_words_of_the_dish_asked_about():
+    asked = {"kind": "replace_cart", "message_id": 5, "name": "Veg Thali (Coastal) (Combo)"}
+    assert chat.decide(asked, "ye thali order kar do", None) == ("replace", None)
+    assert chat.decide({**asked, "name": "Masala Dosa"}, "ye thali order kar do", None)[0] is None
+    repeat = {"kind": "repeat", "message_id": 5, "items": [{"name": "Idli Sambar"}]}
+    assert chat.decide(repeat, "haan idli add kar do", None) == ("repeat", None)
+    bill = {"kind": "order", "message_id": 5}
+    assert chat.decide(bill, "haan add kar do", None)[0] is None  # "add" isn't a yes to a bill
+    cancel = {"kind": "cancel", "message_id": 5}
+    assert chat.decide(cancel, "haan cancel kar do", None) == ("cancel", None)
+    assert chat.decide(cancel, "cancel mat karo", None) == ("declined", None)
+    assert chat.decide(bill, "haan cancel kar do", None)[0] is None  # "cancel" isn't a yes to a bill

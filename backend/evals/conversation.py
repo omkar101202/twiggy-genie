@@ -44,7 +44,7 @@ def next_message(followup: dict, turns: list[dict], used: dict) -> str | None:
     if pending.get("kind") == "order":
         if followup.get("order") and used.get("yes", 0) < MAX_YES:
             used["yes"] = used.get("yes", 0) + 1
-            return YES
+            return followup.get("yes", YES)
         return None
     offered = last.get("dishes") or pending.get("kind") == "add"
     if not cart and offered and followup.get("accept") and not used.get("accept"):
@@ -55,7 +55,7 @@ def next_message(followup: dict, turns: list[dict], used: dict) -> str | None:
         return followup["clarify"]
     if cart and followup.get("order") and not used.get("order_it"):
         used["order_it"] = True
-        return ORDER_IT
+        return followup.get("order_it", ORDER_IT)
     return None
 
 

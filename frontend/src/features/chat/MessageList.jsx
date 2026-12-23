@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import MessageBubble from "./MessageBubble.jsx";
 import OrderAgainChips from "./OrderAgainChips.jsx";
+import { QUESTION_KINDS } from "./QuestionButtons.jsx";
 
 const IDEAS = ["Something spicy under ₹300", "Show me paneer dishes", "What's in my cart?", "Track my last order"];
 
@@ -35,7 +36,7 @@ function liveOrderKeys(messages) {
 
 // The scrolling list of messages; keeps the newest in view.
 export default function MessageList({
-  messages, pending, onPick, onReorder, onConfirm, onEdit, busy, developerView = false,
+  messages, pending, onPick, onReorder, onConfirm, onAnswer, onEdit, busy, developerView = false,
 }) {
   const end = useRef(null);
   useEffect(() => {
@@ -52,9 +53,11 @@ export default function MessageList({
           message={m}
           developerView={developerView}
           previewCurrent={pending?.kind === "order" && pending.message_id === m.id}
+          questionOpen={QUESTION_KINDS.includes(pending?.kind) && pending.message_id === m.id}
           orderLive={live.has(m.key)}
           busy={busy}
           onConfirm={onConfirm}
+          onAnswer={onAnswer}
           onEdit={onEdit}
         />
       ))}

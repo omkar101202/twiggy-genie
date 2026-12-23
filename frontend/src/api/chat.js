@@ -25,10 +25,12 @@ function parseEvent(block) {
 // Sends one message and calls onEvent(type, data) for each event as it arrives.
 // confirmPreview: the reply id of the preview card whose Confirm was pressed.
 // reorderDish: an "Order again" chip's dish id. Only the id is sent; the server writes the shown text.
+// answer / answerTo: a Yes / No button ("yes" | "no") and the reply id of the question it answers.
 // A refusal before streaming (too long, too fast, usage limit) throws an ApiError instead.
-export async function sendMessage(message, onEvent, { confirmPreview, reorderDish } = {}) {
+export async function sendMessage(message, onEvent, { confirmPreview, reorderDish, answer, answerTo } = {}) {
   const body = reorderDish != null ? { reorder_dish: reorderDish }
-    : confirmPreview != null ? { message, confirm_preview: confirmPreview } : { message };
+    : confirmPreview != null ? { message, confirm_preview: confirmPreview }
+    : answer != null ? { answer, answer_to: answerTo } : { message };
   let res;
   try {
     res = await fetch("/api/chat", {

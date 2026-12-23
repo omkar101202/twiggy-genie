@@ -53,7 +53,7 @@ class Facts:
     def suitable_dishes(self, intent: dict) -> list[dict]:
         """Dishes in the data that would fulfil the intent (evals/suitable.json says what is checked)."""
         profile, expect = intent["profile"], intent["expect"]
-        spec = suitable_specs().get(intent["id"], {})
+        spec = intent["suitable"] if "suitable" in intent else suitable_specs().get(intent["id"], {})
         avoid = list(profile.get("allergens", [])) + ([expect["no_allergen"]] if expect.get("no_allergen") else [])
         named = asked_dish_words(intent["text"], self.vocabulary)
         out = []
@@ -91,7 +91,17 @@ def load() -> Facts:
     return Facts({d["id"]: d for d in prepared.dishes}, {r["id"]: r for r in prepared.restaurants})
 
 
-def intents() -> list[dict]:
+SETS = ("main", "hinglish")  # main: the 40 in intents.json; hinglish: hinglish.json, reported apart
+
+
+def _hinglish() -> list[dict]:
+    return json.loads((EVALS_DIR / "hinglish.json").read_text(encoding="utf-8"))["intents"]
+
+
+def intents(set_name: str = "main") -> list[dict]:
+    """The set's intents. A Hinglish intent also carries its "followup" and "suitable"."""
+    if set_name == "hinglish":
+        return _hinglish()
     return json.loads((EVALS_DIR / "intents.json").read_text(encoding="utf-8"))
 
 
@@ -101,6 +111,8 @@ def suitable_specs() -> dict[int, dict]:
     return {int(k): v for k, v in raw["intents"].items()}
 
 
-def followups() -> dict[int, dict]:
+def followups(set_name: str = "main") -> dict[int, dict]:
+    if set_name == "hinglish":
+        return {i["id"]: i["followup"] for i in _hinglish()}
     raw = json.loads((EVALS_DIR / "followups.json").read_text(encoding="utf-8"))
     return {int(k): v for k, v in raw["intents"].items()}

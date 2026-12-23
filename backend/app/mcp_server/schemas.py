@@ -55,6 +55,12 @@ class ClosedMatch(BaseModel):
     matching_dishes: int
 
 
+class WordHint(BaseModel):
+    words_found_alone: list[str] = Field(description="Words of the query that match dishes here on their own")
+    try_instead: dict[str, list[str]] = Field(description="Dish words to try for a query word no dish uses")
+    search_again_with: list[str] = Field(description="Words for the next search")
+
+
 class SearchOut(BaseModel):
     city: str
     restaurants: list[SearchRestaurant] = Field(description="Open restaurants with dishes this user can order")
@@ -65,6 +71,8 @@ class SearchOut(BaseModel):
         "added to exclude_allergens. They are never matched as text."))
     cuisine_searched_as_text: str | None = Field(default=None, description=(
         "A cuisine no restaurant in the city has, so its words were looked for in dish and restaurant names"))
+    word_hint: WordHint | None = Field(default=None, description=(
+        "When no dish has every word of query: words that match alone, and dish words to try instead"))
 
 
 class MenuRestaurant(BaseModel):

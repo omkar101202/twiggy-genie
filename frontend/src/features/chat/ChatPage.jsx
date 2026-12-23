@@ -47,6 +47,7 @@ export default function ChatPage() {
               onPick={send}
               onReorder={(dish) => send(reorderText(dish), { reorderDish: dish.id })}
               onConfirm={(id) => send("Confirm", { confirmPreview: id })}
+              onAnswer={(choice, id) => send(choice === "yes" ? "Yes" : "No", { answer: choice, answerTo: id })}
               onEdit={() => setEditing((n) => n + 1)}
               developerView={developerView}
             />

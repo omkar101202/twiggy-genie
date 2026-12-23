@@ -11,7 +11,13 @@
   the cart, or adding an alternative), saved with the reply that asked it. Only the user's very next message answers it, so it is
   cleared as soon as that message arrives. A clear yes (services/consent.py) runs it, a clear no drops it,
   and anything else goes to the model, which can't place, cancel or replace by itself. Confirm on a
-  preview card counts only for the current pending preview of the user's own conversation.
+  preview card counts only for the current pending preview of the user's own conversation. The Yes / No
+  buttons under a question (cancel, replace the cart, add an alternative, add the rest of the last order)
+  count only for the question that is still open; an older one does nothing. A yes to a question may also
+  name what it asks about ("ye thali order kar do"). When Genie has to ask the same thing again, its reply
+  says how to answer.
+- Allergens the user says to avoid in a typed message ("doodh se allergy hai", "no peanuts") are added to
+  the cart's chat allergens by code, whatever the model does (guardrails/requests.stated_allergens).
 - A turn is saved only when it finished: the user's message and Genie's reply, together, with the tool
   trace, cards, the model that answered, tokens, time and cost at that model's list price. If the model
   failed before any tool ran, nothing is saved. If it failed after tools ran (the cart may have changed),
@@ -51,6 +57,11 @@ ASK_MARKER = re.compile(r"\s*\[ASK\]\s*")  # Genie starts a clarifying question 
 HISTORY_MESSAGES = 20
 SHOWN_MESSAGES = 100  # GET /api/chat returns at most this many, the latest
 CONFIRM_TEXT = "Confirm"  # saved as the user's message when the Confirm button is used
+ANSWER_TEXT = {"yes": "Yes", "no": "No"}  # saved as the user's message for the Yes / No buttons
+ACTIONS = {"order": "place", "cancel": "cancel", "replace_cart": "replace", "add": "add", "repeat": "repeat"}
+BUTTON_KINDS = ("cancel", "replace_cart", "add", "repeat")  # questions shown with Yes / No buttons
+ASK_AGAIN = {"order": "Tap Confirm on the bill, or reply yes / haan.", **{k: "Tap Yes, or reply yes / haan."
+                                                                          for k in BUTTON_KINDS}}
 # The model didn't answer (quota, overload, timeout): nothing wrong with Genie itself.
 UNAVAILABLE = AppError("GENIE_UNAVAILABLE", "Genie can't answer right now.",
                        "Try again in a minute. You can still order from the Restaurants and Cart pages.", status=503)
@@ -94,6 +105,7 @@ class TurnStart:
     message: str = ""  # the user's message as saved and shown (a chip's text is written here, not sent)
     past_orders: str = "none"  # the last orders that weren't cancelled, as data for the model
     past_dishes: set[str] = field(default_factory=set)  # their dish ids, which Genie may name
+    asked_before: str | None = None  # the kind of question this message didn't clearly answer
 
 
 def check_message(message) -> str:
@@ -158,31 +170,50 @@ def _profile_view(profile) -> dict:
             "budget": profile.default_budget}
 
 
-def decide(pending: dict | None, message: str, confirm_preview: int | None) -> tuple[str | None, str | None]:
-    """(action for code, note for the model) for a message, given the question that was pending."""
+def yes_may_name(pending: dict | None) -> frozenset[str]:
+    """Words a yes to this question may contain besides the usual ones: the dish names it asks about
+    ("ye thali order kar do"), and "cancel" for a cancel ("haan cancel kar do")."""
+    if not pending:
+        return frozenset()
+    names = [pending.get("name") or ""] + [i.get("name") or "" for i in pending.get("items") or []]
+    found = {w for n in names for w in re.findall(r"[a-z]+", n.lower())}
+    extra = {"cancel"} if pending["kind"] == "cancel" else {"add"} if pending["kind"] in BUTTON_KINDS else set()
+    return frozenset(found | extra)
+
+
+def decide(pending: dict | None, message: str, confirm_preview: int | None,
+           answer: tuple[str, int] | None = None) -> tuple[str | None, str | None]:
+    """(action for code, note for the model) for a message, given the question that was pending.
+    answer: a Yes / No button, ("yes" or "no", the id of the reply whose question it answers)."""
     if confirm_preview is not None:
         if pending and pending["kind"] == "order" and pending.get("message_id") == confirm_preview:
             return "place", None
         return "outdated", None
-    answer = consent.classify(message)
+    if answer is not None:
+        choice, answer_to = answer
+        if pending and pending["kind"] in BUTTON_KINDS and pending.get("message_id") == answer_to:
+            return (ACTIONS[pending["kind"]] if choice == "yes" else "declined"), None
+        return "stale_question", None
+    answer = consent.classify(message, yes_may_name(pending))
     if pending is None:
         return None, NOTES["yes_without_pending"] if answer == consent.YES else None
     if answer == consent.YES:
-        return {"order": "place", "cancel": "cancel", "replace_cart": "replace", "add": "add",
-                "repeat": "repeat"}[pending["kind"]], None
+        return ACTIONS[pending["kind"]], None
     if answer == consent.NO:
         return "declined", None
     return None, NOTES[f"{pending['kind']}_not_a_yes"]
 
 
 def start_turn(db: Db, user_id: UUID, message: str | None, start_new: bool = False,
-               confirm_preview: int | None = None, reorder_dish: str | None = None) -> TurnStart:
+               confirm_preview: int | None = None, reorder_dish: str | None = None,
+               answer: tuple[str, int] | None = None) -> TurnStart:
     """Checks everything before anything runs. Raises AppError; nothing is spent on a refusal.
     Takes the pending question off the conversation: only this message can answer it.
 
     reorder_dish: an "Order again" chip. The dish must be in the user's orders that weren't cancelled;
     the message shown is written here ("Order Masala Dosa from Dosa Darbar 58 again"), without the id.
-    "Same as last time" and the like (guardrails/requests.py) are handled by code, not the model."""
+    "Same as last time" and the like (guardrails/requests.py) are handled by code, not the model.
+    answer: a Yes / No button ("yes" or "no", the reply id); the message is "Yes" or "No"."""
     profile = profiles.get_profile(db, user_id)
     chip = suggestions.reorder_dish(db, user_id, reorder_dish) if reorder_dish is not None else None
     if chip:
@@ -191,12 +222,18 @@ def start_turn(db: Db, user_id: UUID, message: str | None, start_new: bool = Fal
     conv = None if start_new else _latest(db, user_id, lock=True)
     if conv is None:
         conv = new_conversation(db, user_id)
+    typed = not (chip or confirm_preview is not None or answer is not None)
+    if typed and (stated := request_rules.stated_allergens(message)):
+        carts.add_extra_allergens(db, profile, stated)
     pending, conv.pending = conv.pending, None
+    asked_before = None
     if chip:
         action, note, pending = "reorder", None, {"kind": "reorder", **chip}
     else:
-        action, note = decide(pending, message, confirm_preview)
-        if action is None and confirm_preview is None and request_rules.asks_for_repeat(message):
+        action, note = decide(pending, message, confirm_preview, answer)
+        if pending and action is None and note:
+            asked_before = pending["kind"]
+        if action is None and typed and request_rules.asks_for_repeat(message):
             action, note = "repeat_last", None
             pending = {"kind": "repeat_last", "plan": suggestions.repeat_plan(db, user_id)}
     rows = db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.role.in_(("user", "assistant")))
@@ -210,7 +247,8 @@ def start_turn(db: Db, user_id: UUID, message: str | None, start_new: bool = Fal
                      stated_amounts=request_rules.stated_amounts([*said, message]),
                      message=message,
                      past_orders="none" if action else suggestions.context_text(db, user_id),
-                     past_dishes=set() if action else suggestions.past_dish_ids(db, user_id))
+                     past_dishes=set() if action else suggestions.past_dish_ids(db, user_id),
+                     asked_before=None if action else asked_before)
 
 
 def dish_ids_in(reply: str) -> list[str]:
@@ -287,6 +325,8 @@ def save_turn(db: Db, start: TurnStart, message: str, reply: str, tools: list[di
         reply = honest_reply(start, reply, made_up)
         if pending and pending.get("kind") == "add":
             pending = None
+    if pending and start.asked_before == pending.get("kind") and pending["kind"] in ASK_AGAIN:
+        reply = f"{reply.rstrip()} {ASK_AGAIN[pending['kind']]}"  # asked again: say how to answer
     reply, asked = clarifying(reply)
     user_msg = Message(conversation_id=start.conversation_id, role="user", content=message)
     db.add(user_msg)

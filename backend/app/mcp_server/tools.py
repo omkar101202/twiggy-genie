@@ -142,6 +142,7 @@ def register(mcp: MCPServer, app: FastAPI) -> None:
                 "explanation": found["explanation"],
                 "used_as_filters": found["used_as_filters"],
                 "cuisine_searched_as_text": found["cuisine_searched_as_text"],
+                "word_hint": found["word_hint"],
             }
             note = (f"Used as filters, not searched as text: {', '.join(found['used_as_filters'])}. "
                     if found["used_as_filters"] else "")
@@ -149,7 +150,11 @@ def register(mcp: MCPServer, app: FastAPI) -> None:
                 note += (f'No {found["city"]} restaurant has {found["cuisine_searched_as_text"]} cuisine, so it was '
                          "looked for in dish names instead. ")
             if not data["restaurants"]:
-                return results.ok(data, note + (found["explanation"] or f"Nothing found in {found['city']}."))
+                hint = found["word_hint"]
+                again = (f" No dish has all those words. Search again with one of these words alone: "
+                         f"{', '.join(hint['search_again_with'])}. A user who named a dish still has to agree "
+                         "to a different one." if hint else "")
+                return results.ok(data, note + (found["explanation"] or f"Nothing found in {found['city']}.") + again)
             parts = [f"{r['name']} ({r['id']}, {r['cuisine']}, {r['rating']}★): " + ", ".join(
                 f"{d['name']} ({d['id']}, ₹{d['price']}, spice {d['spice_level']}, {d['eta_minutes']} min)"
                 for d in r["dishes"]) for r in data["restaurants"]]

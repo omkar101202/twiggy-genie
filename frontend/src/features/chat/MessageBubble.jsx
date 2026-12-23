@@ -1,6 +1,7 @@
 import DishCards from "./DishCards.jsx";
 import OrderCard from "./OrderCard.jsx";
 import PreviewCard from "./PreviewCard.jsx";
+import QuestionButtons from "./QuestionButtons.jsx";
 import { displayText } from "./replyText.js";
 import ToolTrace from "./ToolTrace.jsx";
 
@@ -16,7 +17,10 @@ function Typing() {
 
 // One message. Text is shown as plain text, never as HTML.
 // `previewCurrent`: this reply's bill is the one waiting for a yes. `orderLive`: its order card follows the order.
-export default function MessageBubble({ message, developerView = false, previewCurrent, orderLive, busy, onConfirm, onEdit }) {
+// `questionOpen`: this reply asked the question waiting for an answer, so it shows Yes / No.
+export default function MessageBubble({
+  message, developerView = false, previewCurrent, questionOpen, orderLive, busy, onConfirm, onAnswer, onEdit,
+}) {
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
@@ -39,6 +43,7 @@ export default function MessageBubble({ message, developerView = false, previewC
         >
           {displayText(message.content) || (message.streaming ? <Typing /> : null)}
         </div>
+        {questionOpen && <QuestionButtons busy={busy} onAnswer={(choice) => onAnswer(choice, message.id)} />}
         <DishCards dishes={message.dishes} />
         {message.preview && (
           <PreviewCard

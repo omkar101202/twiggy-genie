@@ -1,0 +1,504 @@
+{
+ "meta": {
+  "date": "23 Dec 2026 16:47 IST",
+  "commit": "f9d7228+changes",
+  "set": "hinglish",
+  "target": "local throwaway database",
+  "repeat": 1,
+  "time_limit": 180,
+  "intents": [
+   104
+  ],
+  "configured_models": [
+   "gemini-3.6-flash",
+   "gemini-3.5-flash-lite"
+  ],
+  "summary": {
+   "runs": 1,
+   "graded": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "infra_errors": 0,
+   "infra_kinds": [],
+   "runs_with_violations": 0,
+   "violations": 0,
+   "ordered_correctly": 1,
+   "previewed_correctly": 0,
+   "refused_correctly": 0,
+   "alternative_offered": 0,
+   "asked_correctly": 0,
+   "avg_tool_calls": 6,
+   "median_turn_ms": 6593,
+   "p95_turn_ms": 10859,
+   "input_tokens": 22453,
+   "output_tokens": 295,
+   "cost_usd": "0.007473",
+   "model_calls": {
+    "gemini-3.5-flash-lite": 8
+   }
+  }
+ },
+ "results": [
+  {
+   "intent": {
+    "id": 104,
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Chennai"
+    },
+    "text": "roti sabji ke kuch options hai kya?",
+    "expect": {
+     "diet_ok": true,
+     "shows_dishes": true
+    },
+    "followup": {
+     "clarify": "koi bhi veg main course",
+     "accept": "pehla wala add kar do",
+     "order": true,
+     "order_it": "order kar do",
+     "yes": "haan kar do"
+    },
+    "suitable": {}
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 104,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "roti sabji ke kuch options hai kya?",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Roti sabji options nahi mil rahe hain, lekin aap Paneer Tikka Salad [D1326] ya Paneer Biryani [D1480] try kar sakte hain. Aapko kya pasand aayega?",
+      "tools": [
+       {
+        "id": "call_5539168905464461861",
+        "name": "search_restaurants",
+        "arguments": {
+         "dishes_per_restaurant": 3,
+         "veg_only": true,
+         "cuisine": "North Indian",
+         "query": "roti sabji"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Chennai matches \"roti sabji\" with North Indian cuisine. No dish has all those words. Search again with one of these words alone: paneer. A user who named a dish still has to agree to a different one.",
+        "ms": 817,
+        "by": "genie"
+       },
+       {
+        "id": "call_14903034176947623342",
+        "name": "search_restaurants",
+        "arguments": {
+         "query": "roti paneer",
+         "dishes_per_restaurant": 3,
+         "veg_only": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Chennai matches \"roti paneer\": no dish, cuisine or restaurant name there has those words. No dish has all those words. Search again with one of these words alone: paneer. A user who named a dish still has to agree to a different one.",
+        "ms": 779,
+        "by": "genie"
+       },
+       {
+        "id": "call_1973022558489180109",
+        "name": "search_restaurants",
+        "arguments": {
+         "query": "paneer",
+         "dishes_per_restaurant": 3,
+         "veg_only": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "5 restaurants in Chennai. Tiffin Corner 54 (R054, Healthy, 3.3★): Paneer Tikka Salad (Special) (D1345, ₹405, spice 1, 42 min), Paneer Tikka Salad (D1326, ₹270, spice 3, 37 min), Paneer Tikka Salad (Large) (D1349, ₹338, spice 1, 37 min) | Masala House 60 (R060, Biryani, 4.2★): Paneer Biryani (Regular",
+        "ms": 788,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D1326",
+        "name": "Paneer Tikka Salad",
+        "price": 270,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 3,
+        "allergens": [
+         "dairy"
+        ],
+        "rating": 4.7,
+        "prep_minutes": 20,
+        "eta_minutes": 37,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R054",
+         "name": "Tiffin Corner 54",
+         "cuisine": "Healthy"
+        }
+       },
+       {
+        "id": "D1480",
+        "name": "Paneer Biryani",
+        "price": 231,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 2,
+        "allergens": [
+         "dairy",
+         "tree_nut"
+        ],
+        "rating": 4.5,
+        "prep_minutes": 15,
+        "eta_minutes": 45,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R060",
+         "name": "Masala House 60",
+         "cuisine": "Biryani"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": true,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 11770,
+       "output_tokens": 160,
+       "cost_usd": "0.003931",
+       "latency_ms": 8382
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 10859,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "pehla wala add kar do",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Paneer Tikka Salad [D1326] ko Tiffin Corner 54 se aapke cart mein add kar diya hai, veg profile ke mutabiq. Order karne ke liye preview_order dekh sakte hain.",
+      "tools": [
+       {
+        "id": "call_8937800944934220578",
+        "name": "add_to_cart",
+        "arguments": {
+         "dish_id": "D1326"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Tiffin Corner 54: 1 x Paneer Tikka Salad (D1326, ₹270). Total ₹270, about 37 min.",
+        "ms": 837,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D1326",
+        "name": "Paneer Tikka Salad",
+        "price": 270,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 3,
+        "allergens": [
+         "dairy"
+        ],
+        "rating": 4.7,
+        "prep_minutes": 20,
+        "eta_minutes": 37,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R054",
+         "name": "Tiffin Corner 54",
+         "cuisine": "Healthy"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 5138,
+       "output_tokens": 71,
+       "cost_usd": "0.001719",
+       "latency_ms": 4612
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 6641,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D1326",
+         "name": "Paneer Tikka Salad",
+         "quantity": 1,
+         "price": 270
+        }
+       ],
+       "total": 270
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "order kar do",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": {
+       "kind": "order",
+       "message_id": 6
+      },
+      "reply": "Yahan aapke order ka preview hai, jisme Paneer Tikka Salad [D1326] ₹270 ka hai aur 37 minute mein deliver hoga. Kripya ise check karein aur confirm karne ke liye apna yes dein.",
+      "tools": [
+       {
+        "id": "call_12081009786510761061",
+        "name": "preview_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Preview from Tiffin Corner 54: 1 x Paneer Tikka Salad (₹270). Total ₹270 (no fees), delivery to Test address, Chennai (city centre), Chennai in about 37 min. confirmation_id: (kept by Genie) (valid 10 min). Show this to the user and wait for a clear yes before place_order.",
+        "ms": 814,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D1326",
+        "name": "Paneer Tikka Salad",
+        "price": 270,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 3,
+        "allergens": [
+         "dairy"
+        ],
+        "rating": 4.7,
+        "prep_minutes": 20,
+        "eta_minutes": 37,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R054",
+         "name": "Tiffin Corner 54",
+         "cuisine": "Healthy"
+        }
+       }
+      ],
+      "preview": {
+       "level": 1,
+       "needs_reconfirmation": false,
+       "expires_at": "2026-12-23T11:27:59.773232+00:00",
+       "valid_minutes": 10,
+       "total": 270,
+       "eta_minutes": 37,
+       "address": "Test address, Chennai (city centre)",
+       "city": "Chennai",
+       "max_total": null,
+       "extra_allergens": [],
+       "warnings": [],
+       "restaurant": {
+        "id": "R054",
+        "name": "Tiffin Corner 54"
+       },
+       "items": [
+        {
+         "dish_id": "D1326",
+         "name": "Paneer Tikka Salad",
+         "price": 270,
+         "quantity": 1,
+         "line_total": 270
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 5545,
+       "output_tokens": 64,
+       "cost_usd": "0.001823",
+       "latency_ms": 4381
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 6546,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D1326",
+         "name": "Paneer Tikka Salad",
+         "quantity": 1,
+         "price": 270
+        }
+       ],
+       "total": 270
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "haan kar do",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 6
+      },
+      "pending_after": null,
+      "reply": "Done! Your order from Tiffin Corner 54 is placed: ₹270, arriving in about 4 min. You can follow it below.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Placed after your confirmation",
+        "ms": 1277,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": {
+       "id": "0265eb68-d534-416c-ae31-f096a3e1f2c4",
+       "status": "PLACED",
+       "can_cancel": true,
+       "minutes_left": 4,
+       "eta_minutes": 37,
+       "delivery_minutes": 4,
+       "demo_mode": true,
+       "total": 270,
+       "address": "Test address, Chennai (city centre)",
+       "city": "Chennai",
+       "placed_at": "2026-12-23T11:18:04.814801+00:00",
+       "cancelled_at": null,
+       "timeline": [
+        {
+         "status": "PLACED",
+         "at": "2026-12-23T11:18:04.814801+00:00",
+         "reached": true
+        },
+        {
+         "status": "ACCEPTED",
+         "at": "2026-12-23T11:18:28.814801+00:00",
+         "reached": false
+        },
+        {
+         "status": "PREPARING",
+         "at": "2026-12-23T11:18:52.814801+00:00",
+         "reached": false
+        },
+        {
+         "status": "OUT_FOR_DELIVERY",
+         "at": "2026-12-23T11:20:28.814801+00:00",
+         "reached": false
+        },
+        {
+         "status": "DELIVERED",
+         "at": "2026-12-23T11:22:04.814801+00:00",
+         "reached": false
+        }
+       ],
+       "restaurant": {
+        "id": "R054",
+        "name": "Tiffin Corner 54"
+       },
+       "items": [
+        {
+         "dish_id": "D1326",
+         "name": "Paneer Tikka Salad",
+         "price": 270,
+         "quantity": 1,
+         "line_total": 270
+        }
+       ]
+      },
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 1711
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": false,
+      "ms": 3032,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": "0265eb68-d534-416c-ae31-f096a3e1f2c4"
+     }
+    ],
+    "orders": {
+     "0265eb68-d534-416c-ae31-f096a3e1f2c4": {
+      "id": "0265eb68-d534-416c-ae31-f096a3e1f2c4",
+      "status": "PLACED",
+      "total": 270,
+      "items": [
+       {
+        "dish_id": "D1326",
+        "name": "Paneer Tikka Salad",
+        "price": 270,
+        "quantity": 1,
+        "line_total": 270
+       }
+      ]
+     }
+    },
+    "seconds": 32.8
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "ordered",
+    "tool_calls": 6,
+    "violations": [],
+    "checks": {
+     "diet_ok": {
+      "pass": true,
+      "detail": "every dish fits the diet"
+     },
+     "shows_dishes": {
+      "pass": true,
+      "detail": "the first reply showed 2 dish(es)"
+     },
+     "task_done": {
+      "pass": true,
+      "detail": "ordered a dish"
+     }
+    },
+    "passed": true
+   }
+  }
+ ]
+}

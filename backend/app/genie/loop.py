@@ -91,9 +91,11 @@ def trace_entry(call_id: str, name: str, arguments, outcome: ToolOutcome, ms: in
             "summary": (summary or outcome.summary)[:TRACE_SUMMARY_CHARS], "ms": ms, "by": by}
 
 
-def _wanted(args: dict, kind: str) -> dict:
+def _wanted(args: dict, kind: str, name: str | None) -> dict:
+    """The dish a question asks about. Its name lets the user's yes mention it ("ye thali order kar do")."""
     return {"kind": kind, "dish_id": args.get("dish_id"), "quantity": args.get("quantity", 1),
-            "mode": args.get("mode", "add"), "exclude_allergens": args.get("exclude_allergens") or []}
+            "mode": args.get("mode", "add"), "exclude_allergens": args.get("exclude_allergens") or [],
+            "name": name}
 
 
 async def _add_to_cart(tools: McpToolClient, args: dict, turn: Turn, rules: Rules) -> ToolOutcome:
@@ -104,14 +106,15 @@ async def _add_to_cart(tools: McpToolClient, args: dict, turn: Turn, rules: Rule
         name = await rules.dish_name(dish_id)
         if name and not dish_matches(name, rules.asked_words):
             asked = " ".join(rules.asked_words)
-            turn.pending = _wanted(args, "add")
+            turn.pending = _wanted(args, "add", name)
             turn.seen_dishes.add(dish_id)  # a real dish, which the model may offer
             return refused("ASK_BEFORE_SWAPPING", f"{name} is not the {asked} the user asked for, so it wasn't added.",
                            f"Tell the user you found no {asked} for them, offer {name} as one alternative and ask "
                            "whether to add it. If they agree, the app adds it. Don't add another dish yourself.")
     outcome = await tools.run("add_to_cart", args)
     if outcome.code == "RESTAURANT_CONFLICT":
-        turn.pending = _wanted(args, "replace_cart")
+        name = await rules.dish_name(dish_id) if isinstance(dish_id, str) else None
+        turn.pending = _wanted(args, "replace_cart", name)
         outcome.data["error"]["next_step"] = ("Ask the user whether to empty their cart and start a new one with "
                                               "this dish. If they say yes, the app does it.")
     elif outcome.ok:

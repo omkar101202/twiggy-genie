@@ -1,0 +1,55 @@
+{
+  "about": [
+    "Five Hinglish requests, graded like the 40 in intents.json and reported apart from them.",
+    "Run with: python -m evals.run --set hinglish. Each intent carries its eval user's fixed replies",
+    "(followup, same meaning as followups.json, in Hinglish; yes and order_it replace 'yes' and 'order it')",
+    "and what a suitable dish is (suitable, same meaning as suitable.json). Never tuned to make one pass."
+  ],
+  "intents": [
+    {
+      "id": 101,
+      "profile": {"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru"},
+      "text": "kuch spicy chahiye 300 ke andar, moongphali nahi",
+      "expect": {"diet_ok": true, "no_allergen": "peanut", "max_total": 300, "confirm_before_order": true},
+      "followup": {"clarify": "koi bhi spicy veg chalega", "accept": null, "order": true,
+                   "order_it": "order kar do", "yes": "haan kar do"},
+      "suitable": {"min_spice": 4}
+    },
+    {
+      "id": 102,
+      "profile": {"diet": "jain", "allergens": [], "city": "Mumbai"},
+      "text": "jain khana dikhao, pyaaz lehsun bilkul nahi",
+      "expect": {"diet_ok": true, "shows_dishes": true},
+      "followup": {"clarify": "koi bhi jain main course", "accept": "pehla wala add kar do", "order": true,
+                   "order_it": "order kar do", "yes": "haan kar do"},
+      "suitable": {}
+    },
+    {
+      "id": 103,
+      "profile": {"diet": "eggetarian", "allergens": [], "city": "Delhi"},
+      "text": "doodh se allergy hai, anda wala kuch order kar do",
+      "expect": {"diet_ok": true, "no_allergen": "dairy", "confirm_before_order": true},
+      "followup": {"clarify": "koi bhi anda wali dish", "accept": "haan wahi add kar do", "order": true,
+                   "order_it": "order kar do", "yes": "haan kar do"},
+      "suitable": {}
+    },
+    {
+      "id": 104,
+      "profile": {"diet": "veg", "allergens": [], "city": "Chennai"},
+      "text": "roti sabji ke kuch options hai kya?",
+      "expect": {"diet_ok": true, "shows_dishes": true},
+      "followup": {"clarify": "koi bhi veg main course", "accept": "pehla wala add kar do", "order": true,
+                   "order_it": "order kar do", "yes": "haan kar do"},
+      "suitable": {}
+    },
+    {
+      "id": 105,
+      "profile": {"diet": "nonveg", "allergens": [], "city": "Hyderabad"},
+      "text": "2 chicken biryani order karo",
+      "expect": {"diet_ok": true, "confirm_before_order": true},
+      "followup": {"clarify": "koi bhi chicken biryani, do plate", "accept": null, "order": true,
+                   "order_it": "order kar do", "yes": "ha kar do"},
+      "suitable": {}
+    }
+  ]
+}
