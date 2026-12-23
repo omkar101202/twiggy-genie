@@ -2,6 +2,7 @@ import Button from "../../components/ui/Button.jsx";
 import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import Modal from "../../components/ui/Modal.jsx";
 import Notice from "../../components/ui/Notice.jsx";
+import CutleryAndNotes from "../orders/CutleryAndNotes.jsx";
 
 // Exactly what will be ordered and paid, with Confirm and Edit. Nothing is ordered until Confirm.
 export default function PreviewDialog({ preview: p, busy, error, onConfirm, onEdit }) {
@@ -38,6 +39,7 @@ export default function PreviewDialog({ preview: p, busy, error, onConfirm, onEd
         Delivering to {p.address}, {p.city} · about {p.eta_minutes} min
       </p>
       {p.max_total && <p className="mt-1">Your limit for this order: ₹{p.max_total}</p>}
+      <CutleryAndNotes cutlery={p.cutlery} notes={p.notes} className="mt-2" />
       {p.needs_reconfirmation && (
         <p className="mt-1 text-amber-700">This order is above ₹2,000, so you'll be asked to confirm twice.</p>
       )}

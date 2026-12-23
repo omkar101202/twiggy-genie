@@ -3,6 +3,7 @@ import Card from "../../components/ui/Card.jsx";
 import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import Loading from "../../components/ui/Loading.jsx";
 import CancelOrderButton from "./CancelOrderButton.jsx";
+import CutleryAndNotes from "./CutleryAndNotes.jsx";
 import DeliveryMap from "./DeliveryMap.jsx";
 import OrderItems from "./OrderItems.jsx";
 import OrderTimeline from "./OrderTimeline.jsx";
@@ -61,6 +62,7 @@ export default function OrderPage() {
       <div className="mt-6">
         <OrderItems order={order} />
       </div>
+      <CutleryAndNotes cutlery={order.cutlery} notes={order.notes} className="mt-4" />
       <p className="mt-4 text-sm text-gray-600">
         Delivering to {order.address}, {order.city}. <StatusBadge status={order.status} />
       </p>

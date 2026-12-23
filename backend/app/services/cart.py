@@ -10,7 +10,11 @@ however a dish is added, including direct API calls.
 - Extra allergens only add to the profile's. They are saved even when the dish is
   refused, and clear only when the cart is emptied or an order is placed.
 - Every change raises the cart version. The cart row is never deleted.
+- Cutlery and notes for the restaurant are set only on the cart page (REST). They are untrusted text kept
+  out of view(), so they never reach Genie or an MCP tool; no rule reads them. They clear like
+  extra_allergens, and both are in the confirmation's cart hash.
 """
+import re
 from dataclasses import dataclass, field
 
 from sqlalchemy import delete, func, select
@@ -25,6 +29,8 @@ from app.services import catalogue, eta
 MAX_QUANTITY = 20
 MODES = ("add", "set")
 MAX_DISH_ID_LENGTH = 20
+MAX_NOTES_LENGTH = 200
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]+")  # line breaks, tabs and other control characters
 
 
 @dataclass
@@ -202,15 +208,46 @@ def change_item(db: Db, profile: Profile, change: CartChange) -> dict:
     return view(db, profile, cart)
 
 
+def clean_notes(notes) -> str:
+    """Notes for the restaurant: control characters become spaces, then trimmed; at most 200 characters."""
+    if not isinstance(notes, str):
+        raise _invalid("INVALID_NOTES", "Notes must be text.", "Send the notes as text.")
+    cleaned = " ".join(_CONTROL.sub(" ", notes).split())
+    if len(cleaned) > MAX_NOTES_LENGTH:
+        raise _invalid("NOTES_TOO_LONG", f"Notes can be at most {MAX_NOTES_LENGTH} characters.",
+                       "Shorten the notes and try again.")
+    return cleaned
+
+
+def set_extras(db: Db, profile: Profile, cutlery=None, notes=None) -> dict:
+    """Cutlery and notes from the cart page. Only what was sent changes. Returns the cart with them."""
+    if cutlery is not None and not isinstance(cutlery, bool):
+        raise _invalid("INVALID_CUTLERY", "Cutlery must be true or false.", "Send true or false.")
+    cleaned = clean_notes(notes) if notes is not None else None
+    cart = lock_cart(db, profile.user_id)
+    changed = False
+    if cutlery is not None and cart.cutlery != cutlery:
+        cart.cutlery, changed = cutlery, True
+    if cleaned is not None and cart.notes != cleaned:
+        cart.notes, changed = cleaned, True
+    if changed:
+        _touch(cart)
+        db.flush()
+    return page_view(db, profile, cart)
+
+
 def reset(db: Db, cart: Cart) -> bool:
-    """Clears items, restaurant, extra allergens and max_total. Used by "Empty cart" and,
+    """Clears items, restaurant, extra allergens, max_total, cutlery and notes. Used by "Empty cart" and,
     in step 6, by placing an order. Returns whether anything changed."""
     had_items = db.execute(delete(CartItem).where(CartItem.cart_id == cart.id)).rowcount > 0
-    changed = had_items or cart.restaurant_id is not None or bool(cart.extra_allergens) or cart.max_total is not None
+    changed = (had_items or cart.restaurant_id is not None or bool(cart.extra_allergens)
+               or cart.max_total is not None or cart.cutlery or cart.notes != "")
     if changed:
         cart.restaurant_id = None
         cart.extra_allergens = []
         cart.max_total = None
+        cart.cutlery = False
+        cart.notes = ""
         _touch(cart)
         db.flush()
     return changed
@@ -222,10 +259,31 @@ def empty(db: Db, profile: Profile) -> dict:
     return view(db, profile, cart)
 
 
-def get(db: Db, profile: Profile) -> dict:
+def _load(db: Db, profile: Profile) -> Cart:
     db.execute(insert(Cart).values(user_id=profile.user_id).on_conflict_do_nothing(index_elements=["user_id"]))
-    cart = db.scalars(select(Cart).where(Cart.user_id == profile.user_id)).one()
-    return view(db, profile, cart)
+    return db.scalars(select(Cart).where(Cart.user_id == profile.user_id)).one()
+
+
+def get(db: Db, profile: Profile) -> dict:
+    return view(db, profile, _load(db, profile))
+
+
+# --- the cart page (REST only) ---------------------------------------------------
+
+def page_view(db: Db, profile: Profile, cart: Cart | None = None) -> dict:
+    """view() plus cutlery and notes, for the cart page only. Genie and the MCP tools use view()."""
+    cart = cart if cart is not None else _load(db, profile)
+    return {**view(db, profile, cart), "cutlery": cart.cutlery, "notes": cart.notes}
+
+
+def change_item_for_page(db: Db, profile: Profile, change: CartChange) -> dict:
+    change_item(db, profile, change)
+    return page_view(db, profile)
+
+
+def empty_for_page(db: Db, profile: Profile) -> dict:
+    empty(db, profile)
+    return page_view(db, profile)
 
 
 # --- showing the cart ------------------------------------------------------------

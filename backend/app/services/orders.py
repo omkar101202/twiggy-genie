@@ -60,6 +60,7 @@ def cart_hash(db: Db, profile: Profile, cart) -> str:
         "items": [[d, q, p] for d, q, p in rows],
         "address": profile.address, "city": profile.city, "lat": f"{float(profile.lat):.5f}", "lng": f"{float(profile.lng):.5f}",
         "max_total": cart.max_total, "extra_allergens": sorted(cart.extra_allergens),
+        "cutlery": cart.cutlery, "notes": cart.notes,
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
@@ -145,6 +146,9 @@ def preview(db: Db, profile: Profile, max_total=UNSET) -> dict:
         "max_total": cart.max_total,
         "extra_allergens": view["extra_allergens"],
         "warnings": view["warnings"],
+        # For the cart page's bill only; the MCP preview_order tool leaves both out.
+        "cutlery": cart.cutlery,
+        "notes": cart.notes,
     }
 
 
@@ -169,7 +173,7 @@ def place(db: Db, profile: Profile, confirmation_id) -> dict:
     cart = carts.lock_cart(db, profile.user_id)
     if cart.id != conf.cart_id or cart_hash(db, profile, cart) != conf.cart_hash:
         raise AppError("CONFIRMATION_STALE",
-                       "The cart, address or spending limit changed after the preview.",
+                       "The cart, address, spending limit or notes changed after the preview.",
                        "Call preview again and show the user the new total.", status=409)
     view = carts.view(db, profile, cart)
     _check_orderable(db, profile, cart, view)
@@ -184,7 +188,7 @@ def place(db: Db, profile: Profile, confirmation_id) -> dict:
     # The hash matched, so the cart, prices, address and coordinates are exactly those shown at preview.
     order = Order(user_id=profile.user_id, restaurant_id=cart.restaurant_id, confirmation_id=conf.id,
                   total=view["total"], address=profile.address, city=profile.city, lat=profile.lat,
-                  lng=profile.lng, eta_minutes=view["eta_minutes"])
+                  lng=profile.lng, eta_minutes=view["eta_minutes"], cutlery=cart.cutlery, notes=cart.notes)
     db.add(order)
     db.flush()
     for i in view["items"]:
@@ -222,6 +226,9 @@ def _order_view(db: Db, order: Order, now) -> dict:
         "placed_at": order.placed_at.isoformat(),
         "cancelled_at": order.cancelled_at.isoformat() if order.cancelled_at else None,
         "map": _map_of(r, order),
+        # For the order page only; the MCP tools leave both out.
+        "cutlery": order.cutlery,
+        "notes": order.notes,
     }
 
 

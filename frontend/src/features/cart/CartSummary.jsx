@@ -1,13 +1,41 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Button from "../../components/ui/Button.jsx";
 import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import Notice from "../../components/ui/Notice.jsx";
-import TextField from "../../components/ui/TextField.jsx";
+import CartExtras from "./CartExtras.jsx";
+import { useCart } from "./useCart.js";
 
-// Total, delivery time, warnings, an optional spending limit, and Review order.
+// Total, delivery time, warnings, cutlery and notes, and Review order.
+// A spending limit set in the chat still applies; the bill shows it.
 export default function CartSummary({ cart, onEmpty, onReview, busy, error }) {
-  const [limit, setLimit] = useState("");
+  const { change } = useCart();
+  const [notes, setNotes] = useState(cart.notes);
+  const [saving, setSaving] = useState(false);
+  const [extrasError, setExtrasError] = useState(null);
   const avoiding = cart.extra_allergens.map((a) => a.replaceAll("_", " ")).join(", ");
+
+  useEffect(() => setNotes(cart.notes), [cart.notes]); // e.g. cleared after an order
+
+  async function save(body) {
+    setSaving(true);
+    setExtrasError(null);
+    try {
+      await change(body);
+      return true;
+    } catch (err) {
+      setExtrasError(err.message);
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const saveNotes = () => (notes.trim() === cart.notes ? Promise.resolve(true) : save({ notes }));
+
+  async function review() {
+    if (await saveNotes()) onReview(); // the bill always includes the latest notes
+  }
+
   return (
     <div className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
       <div className="flex items-baseline justify-between">
@@ -21,16 +49,17 @@ export default function CartSummary({ cart, onEmpty, onReview, busy, error }) {
           {w}
         </Notice>
       ))}
-      <TextField
-        label={`Spending limit for this order (₹, optional)${cart.max_total ? ` · now ₹${cart.max_total}` : ""}`}
-        type="number"
-        min="1"
-        value={limit}
-        onChange={setLimit}
-        placeholder="e.g. 500"
+      <CartExtras
+        cutlery={cart.cutlery}
+        notes={notes}
+        onCutlery={(value) => save({ cutlery: value })}
+        onNotes={setNotes}
+        onNotesDone={saveNotes}
+        disabled={busy || saving}
+        error={extrasError}
       />
       <ErrorMessage error={error} />
-      <Button className="w-full" disabled={busy || !cart.can_order} onClick={() => onReview(limit ? Number(limit) : undefined)}>
+      <Button className="w-full" disabled={busy || saving || !cart.can_order} onClick={review}>
         {busy ? "Checking…" : "Review order"}
       </Button>
       {!cart.can_order && <p className="text-xs text-gray-500">Fix the warnings above before ordering.</p>}

@@ -26,7 +26,7 @@ from app.genie.loop import Turn, trace_entry
 from app.genie.mcp_client import McpToolClient, ToolOutcome
 
 STALE_REASONS = {
-    "CONFIRMATION_STALE": "Your cart, address or spending limit changed after that preview, so I didn't place it.",
+    "CONFIRMATION_STALE": "Your cart, address, spending limit or notes changed after that preview, so I didn't place it.",
     "CONFIRMATION_EXPIRED": "That preview is more than 10 minutes old, so I didn't place it.",
     "CONFIRMATION_USED": "That preview was already used, so I didn't place anything new.",
     "CONFIRMATION_NOT_FOUND": "That preview is out of date, so I didn't place it.",

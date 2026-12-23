@@ -155,6 +155,7 @@ class Cart(Base):
         CheckConstraint("version >= 0", name="version_non_negative"),
         CheckConstraint(allergen_array_check("extra_allergens"), name="extra_allergens_clean"),
         CheckConstraint("max_total > 0", name="max_total_positive"),
+        CheckConstraint("char_length(notes) <= 200", name="notes_at_most_200"),  # migration 0005
     )
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
@@ -163,6 +164,8 @@ class Cart(Base):
     version: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     extra_allergens: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=EMPTY_ARRAY)
     max_total: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cutlery: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))  # migration 0005
+    notes: Mapped[str] = mapped_column(Text, server_default=text("''"))  # untrusted; never sent to Genie
     updated_at: Mapped[datetime] = mapped_column(TS, server_default=NOW)
 
 
@@ -208,6 +211,7 @@ class Order(Base):
         CheckConstraint(CITY_SQL, name="city_allowed"),
         CheckConstraint("eta_minutes > 0", name="eta_positive"),
         CheckConstraint("cancelled_at >= placed_at", name="cancel_after_place"),
+        CheckConstraint("char_length(notes) <= 200", name="notes_at_most_200"),  # migration 0005
         *latlng_checks(),
         Index(None, "user_id", "placed_at"),
     )
@@ -223,6 +227,8 @@ class Order(Base):
     eta_minutes: Mapped[int] = mapped_column(Integer)
     placed_at: Mapped[datetime] = mapped_column(TS, server_default=NOW)
     cancelled_at: Mapped[datetime | None] = mapped_column(TS, nullable=True)
+    cutlery: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))  # copied from the cart
+    notes: Mapped[str] = mapped_column(Text, server_default=text("''"))  # untrusted; never sent to Genie
 
 
 class OrderItem(Base):

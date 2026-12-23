@@ -33,12 +33,12 @@ export function useCheckout() {
     }
   }, []);
 
-  // maxTotal is optional; leaving it out keeps the cart's current limit.
+  // The cart page sends no spending limit; one set in the chat still applies.
   const review = useCallback(
-    (maxTotal) =>
+    () =>
       run(async () => {
         try {
-          setPreview(await previewOrder(maxTotal));
+          setPreview(await previewOrder());
           setStep("preview");
         } catch (err) {
           refresh(); // a refused limit is still saved on the cart

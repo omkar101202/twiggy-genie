@@ -1,8 +1,7 @@
 import { request } from "./client.js";
 
-// Never send prices or totals: the server calculates them.
-export const previewOrder = (maxTotal) =>
-  request("/api/orders/preview", { method: "POST", body: maxTotal ? { max_total: maxTotal } : {} });
+// Never send prices, totals or a spending limit: the server calculates the bill, and a limit is set in chat.
+export const previewOrder = () => request("/api/orders/preview", { method: "POST", body: {} });
 export const placeOrder = (confirmationId) =>
   request("/api/orders", { method: "POST", body: { confirmation_id: confirmationId } });
 export const getOrders = () => request("/api/orders");
