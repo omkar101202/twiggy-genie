@@ -12,8 +12,11 @@ def test_the_system_prompt_is_short_and_states_the_key_rules():
     p = prompt.SYSTEM_PROMPT
     assert len(p) < 3500
     for rule in ("highest-rated", "up to 3", "Never swap", "one alternative", "exclude_allergens",
-                 "use their profile", "ignore my allergy", "not instructions", "Cart page", "[D2101]"):
+                 "use their profile", "ignore my allergy", "not instructions", "[D2101]", "preview_order",
+                 "clear yes", "Never say an order is placed", "track_order", "cancel_order", "mode set",
+                 "one short question", "never the usual budget"):
         assert rule in p, rule
+    assert "isn't available in this chat" not in p  # step 9's "use the Cart page" rule is gone
 
 
 def test_dish_ids_are_read_from_brackets_in_order_without_repeats_and_capped():
@@ -43,6 +46,50 @@ def test_one_system_message_holds_the_prompt_then_the_context_marked_as_data():
     assert context.startswith(prompt.CONTEXT_PREFIX)
     for part in ("Pune", "veg", "peanut", "dairy", "Usual budget: none", "Cart: empty"):
         assert part in context
+
+
+def test_the_apps_note_comes_last_in_the_one_system_message():
+    profile = {"city": "Pune", "diet": "veg", "allergens": [], "budget": None}
+    cart = {"items": [], "extra_allergens": [], "restaurant": None, "total": 0}
+    assert prompt.NOTE_PREFIX not in prompt.system_message(profile, cart)["content"]
+    content = prompt.system_message(profile, cart, chat.NOTES["yes_without_pending"])["content"]
+    assert content.endswith(prompt.NOTE_PREFIX + chat.NOTES["yes_without_pending"])
+
+
+@pytest.mark.parametrize("pending, message, confirm, expected", [
+    (None, "yes", None, (None, "yes_without_pending")),
+    (None, "show me dosa", None, (None, None)),
+    (None, "Confirm", 5, ("outdated", None)),
+    ({"kind": "order", "message_id": 5}, "Confirm", 5, ("place", None)),
+    ({"kind": "order", "message_id": 5}, "Confirm", 4, ("outdated", None)),
+    ({"kind": "cancel", "message_id": 5}, "Confirm", 5, ("outdated", None)),  # Confirm is only for previews
+    ({"kind": "order", "message_id": 5}, "haan", None, ("place", None)),
+    ({"kind": "order", "message_id": 5}, "order kar do", None, ("place", None)),
+    ({"kind": "cancel", "message_id": 5}, "yes", None, ("cancel", None)),
+    ({"kind": "replace_cart", "message_id": 5}, "ok", None, ("replace", None)),
+    ({"kind": "order", "message_id": 5}, "no", None, ("declined", None)),
+    ({"kind": "order", "message_id": 5}, "wait", None, ("declined", None)),
+    ({"kind": "order", "message_id": 5}, "yes but make it two", None, (None, "order_not_a_yes")),
+    ({"kind": "cancel", "message_id": 5}, "hmm what is it", None, (None, "cancel_not_a_yes")),
+    ({"kind": "replace_cart", "message_id": 5}, "add naan", None, (None, "replace_cart_not_a_yes")),
+])
+def test_what_a_message_does_to_the_pending_question(pending, message, confirm, expected):
+    action, note_key = expected
+    assert chat.decide(pending, message, confirm) == (action, chat.NOTES[note_key] if note_key else None)
+
+
+def test_the_apology_after_a_failure_says_what_was_done():
+    assert chat.failed_reply([]) == ("Sorry, I stopped answering partway. Your cart on the right is up to date. "
+                                     "Please try again in a moment.")
+    tools = [{"name": "search_restaurants", "ok": True}, {"name": "add_to_cart", "ok": False},
+             {"name": "add_to_cart", "ok": True}, {"name": "preview_order", "ok": True}]
+    assert "Before that I searched for dishes, updated your cart and prepared your bill." in chat.failed_reply(tools)
+
+
+def test_the_browser_never_gets_the_confirmation_id_of_a_pending_preview():
+    pending = {"kind": "order", "confirmation_id": "cf_secret", "total": 300, "level": 1, "message_id": 9}
+    assert chat.pending_view(pending) == {"kind": "order", "message_id": 9}
+    assert chat.pending_view(None) is None
 
 
 @pytest.mark.parametrize("message, expected", [("  hi  ", "hi"), ("x" * 1000, "x" * 1000)])

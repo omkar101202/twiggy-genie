@@ -3,11 +3,28 @@ import { useState } from "react";
 // What Genie did for one reply: a short friendly line of steps. In developer view, "Details" opens the full
 // trace (tool name, inputs, result and time); customers never see it.
 
+// Refusals that are part of the plan, not failures: Genie asked the user first.
+const ASKED = {
+  RESTAURANT_CONFLICT: { icon: "🛒", text: "Cart has another restaurant: asked you first" },
+  ASK_USER_FIRST: { icon: "✋", text: "Asked before cancelling" },
+  RECONFIRMATION_REQUIRED: { icon: "✋", text: "Above ₹2,000: asking once more" },
+};
+const NOT_PLACED = { CONFIRMATION_STALE: "Cart changed: not placed", CONFIRMATION_EXPIRED: "Bill expired: not placed",
+  CONFIRMATION_USED: "Bill already used: not placed", CONFIRMATION_NOT_FOUND: "Bill out of date: not placed" };
+
 function stepLabel(tool) {
   const a = typeof tool.arguments === "object" && tool.arguments ? tool.arguments : {};
   if (tool.running) return { icon: "⏳", text: "Working…" };
+  if (ASKED[tool.code]) return ASKED[tool.code];
+  if (NOT_PLACED[tool.code]) return { icon: "⛔", text: NOT_PLACED[tool.code] };
   if (!tool.ok) return { icon: "⛔", text: tool.name === "add_to_cart" ? "Couldn't add to cart" : "Refused" };
+  // Steps the app ran after the user's yes carry their own label ("Placed after your confirmation").
+  if (tool.by === "code" && tool.name !== "preview_order") return { icon: "✅", text: tool.summary };
   switch (tool.name) {
+    case "preview_order":
+      return { icon: "🧾", text: tool.by === "code" ? "Prepared a new bill" : "Prepared your bill" };
+    case "cancel_order":
+      return { icon: "✅", text: "Cancelled" };
     case "search_restaurants": {
       const bits = [a.query && `“${a.query}”`, a.cuisine, a.min_spice >= 4 && "spicy", a.max_price && `under ₹${a.max_price}`];
       return { icon: "🔎", text: `Searched ${bits.filter(Boolean).join(" ") || "restaurants"}` };

@@ -1,4 +1,6 @@
 import DishCards from "./DishCards.jsx";
+import OrderCard from "./OrderCard.jsx";
+import PreviewCard from "./PreviewCard.jsx";
 import { displayText } from "./replyText.js";
 import ToolTrace from "./ToolTrace.jsx";
 
@@ -13,7 +15,8 @@ function Typing() {
 }
 
 // One message. Text is shown as plain text, never as HTML.
-export default function MessageBubble({ message, developerView = false }) {
+// `previewCurrent`: this reply's bill is the one waiting for a yes. `orderLive`: its order card follows the order.
+export default function MessageBubble({ message, developerView = false, previewCurrent, orderLive, busy, onConfirm, onEdit }) {
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
@@ -34,9 +37,19 @@ export default function MessageBubble({ message, developerView = false }) {
             message.failed ? "bg-amber-50 text-amber-900" : "bg-white text-gray-800 shadow-sm"
           }`}
         >
-          {displayText(message.content) || (message.pending ? <Typing /> : null)}
+          {displayText(message.content) || (message.streaming ? <Typing /> : null)}
         </div>
         <DishCards dishes={message.dishes} />
+        {message.preview && (
+          <PreviewCard
+            preview={message.preview}
+            current={previewCurrent}
+            busy={busy}
+            onConfirm={() => onConfirm(message.id)}
+            onEdit={onEdit}
+          />
+        )}
+        {message.order && <OrderCard key={`${message.order.id}-${orderLive}`} order={message.order} live={orderLive} />}
         <ToolTrace tools={message.tools} developerView={developerView} />
       </div>
     </div>

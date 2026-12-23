@@ -8,9 +8,12 @@ const key = () => `local-${++nextKey}`;
 // The conversation on screen. Messages come from the server (history, or a streamed reply that is
 // replaced by the saved one when it finishes). The cart is never built from the reply's text: after any
 // cart tool runs, the cart reloads from GET /api/cart.
+// `pending` is the server's word on what the next message may say yes to: {kind, message_id} or null.
+// The server forgets it as soon as a message arrives, so it is cleared here on sending too.
 export function useChat() {
   const { refresh: refreshCart } = useCart();
   const [messages, setMessages] = useState([]);
+  const [pending, setPending] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
@@ -20,7 +23,11 @@ export function useChat() {
     let active = true;
     chatApi
       .getChat()
-      .then((c) => active && setMessages(c.messages.map((m) => ({ ...m, key: `m-${m.id}` }))))
+      .then((c) => {
+        if (!active) return;
+        setMessages(c.messages.map((m) => ({ ...m, key: `m-${m.id}` })));
+        setPending(c.pending ?? null);
+      })
       .catch((err) => active && setError(err))
       .finally(() => active && setLoading(false));
     return () => {
@@ -29,40 +36,53 @@ export function useChat() {
   }, []);
 
   // Returns true when the message went through; false gives the text back to the input box.
+  // options.confirmPreview: Confirm on that preview card (the server checks it is still the current one).
   const send = useCallback(
-    async (text) => {
+    async (text, options = {}) => {
       if (sendingRef.current) return false;
       sendingRef.current = true;
       setSending(true);
       setError(null);
+      const before = pending;
+      setPending(null);
       const mine = { key: key(), role: "user", content: text };
-      const reply = { key: key(), role: "assistant", content: "", tools: [], pending: true };
+      const reply = { key: key(), role: "assistant", content: "", tools: [], streaming: true };
       setMessages((ms) => [...ms, mine, reply]);
       const update = (change) => setMessages((ms) => ms.map((m) => (m.key === reply.key ? change(m) : m)));
       const removeBoth = () => setMessages((ms) => ms.filter((m) => m.key !== mine.key && m.key !== reply.key));
       let ok = true;
+      let started = false;
 
       try {
-        await chatApi.sendMessage(text, (type, data) => {
-          if (type === "text") update((m) => ({ ...m, content: m.content + data.delta }));
-          else if (type === "tool_call") update((m) => ({ ...m, tools: [...m.tools, { ...data, running: true }] }));
-          else if (type === "tool_result")
-            update((m) => ({ ...m, tools: m.tools.map((t) => (t.id === data.id ? data : t)) }));
-          else if (type === "cart_updated") refreshCart();
-          else if (type === "done") update(() => ({ ...data.message, key: reply.key }));
-          else if (type === "error") {
-            ok = false;
-            if (data.saved) {
-              update(() => ({ ...data.saved, key: reply.key, failed: true }));
-            } else {
-              removeBoth(); // nothing was saved, so nothing half-finished stays on screen
-              setError({ message: data.error.message, nextStep: data.error.next_step });
+        await chatApi.sendMessage(
+          text,
+          (type, data) => {
+            if (type === "start") started = true;
+            else if (type === "text") update((m) => ({ ...m, content: m.content + data.delta }));
+            else if (type === "tool_call") update((m) => ({ ...m, tools: [...m.tools, { ...data, running: true }] }));
+            else if (type === "tool_result")
+              update((m) => ({ ...m, tools: m.tools.map((t) => (t.id === data.id ? data : t)) }));
+            else if (type === "cart_updated") refreshCart();
+            else if (type === "done") {
+              update(() => ({ ...data.message, key: reply.key }));
+              setPending(data.pending ?? null);
+            } else if (type === "error") {
+              ok = false;
+              setPending(data.pending ?? null);
+              if (data.saved) {
+                update(() => ({ ...data.saved, key: reply.key, failed: true }));
+              } else {
+                removeBoth(); // nothing was saved, so nothing half-finished stays on screen
+                setError({ message: data.error.message, nextStep: data.error.next_step });
+              }
             }
-          }
-        });
+          },
+          options,
+        );
       } catch (err) {
         ok = false;
         removeBoth();
+        if (!started) setPending(before); // refused before it reached the conversation: nothing changed
         setError(err);
       } finally {
         sendingRef.current = false;
@@ -71,7 +91,7 @@ export function useChat() {
       }
       return ok;
     },
-    [refreshCart],
+    [refreshCart, pending],
   );
 
   const startOver = useCallback(async () => {
@@ -79,10 +99,11 @@ export function useChat() {
     try {
       await chatApi.newConversation();
       setMessages([]);
+      setPending(null);
     } catch (err) {
       setError(err);
     }
   }, []);
 
-  return { messages, loading, sending, error, send, startOver };
+  return { messages, pending, loading, sending, error, send, startOver };
 }

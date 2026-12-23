@@ -209,18 +209,17 @@ def test_chat_allergens_block_and_stay_on_the_cart(genie, eval_token, chat_as, c
     assert me.cart()["extra_allergens"] == ["dairy"]
 
 
-def test_only_the_step_9_tools_are_offered_and_others_are_refused(genie, eval_token, chat_as, conn):
+def test_the_model_is_never_offered_place_order_and_calling_it_is_refused(genie, eval_token, chat_as, conn):
     me = chat_as(eval_token())
     token_user = user_id_of(conn, me.token)
     fake = genie({"tools": [("add_to_cart", {"dish_id": safe_dish(conn)})]},
-                 {"tools": [("place_order", {"confirmation_id": "x"}), ("cancel_order", {"order_id": "x"}),
-                            ("preview_order", {})]},
+                 {"tools": [("place_order", {"confirmation_id": "x"}), ("made_up_tool", {})]},
                  {"text": "ok"})
     events = me.send("order it")
+    assert "place_order" not in GENIE_TOOLS
     assert sorted(fake.calls[0]["tools"]) == sorted(GENIE_TOOLS)
     codes = [r["code"] for r in of(events, "tool_result")][1:]
-    assert codes == ["TOOL_NOT_AVAILABLE"] * 3
-    assert conn.execute(text("SELECT count(*) FROM confirmations WHERE user_id = :u"), {"u": token_user}).scalar() == 0
+    assert codes == ["TOOL_NOT_AVAILABLE"] * 2
     assert conn.execute(text("SELECT count(*) FROM orders WHERE user_id = :u"), {"u": token_user}).scalar() == 0
 
 
@@ -229,7 +228,7 @@ def test_bad_tool_arguments_come_back_as_refusals(genie, eval_token, chat_as):
                      ("add_to_cart", "[1, 2]")]}, {"text": "ok"})
     results = of(chat_as(eval_token()).send("x"), "tool_result")
     assert [r["code"] for r in results] == ["INVALID_ARGUMENTS"] * 3
-    assert results[1]["summary"].endswith("Invalid arguments: quantity.")  # field names, never the values sent
+    assert "Invalid arguments: quantity. Next step:" in results[1]["summary"]  # field names, never the values sent
     assert "lots" not in results[1]["summary"]
 
 
@@ -289,7 +288,7 @@ def test_new_conversation_starts_empty_and_forgets_the_old_one(genie, eval_token
     assert r.status_code == 200
     new = r.json()
     assert new["messages"] == [] and new["conversation_id"] != old
-    assert me.history() == {"conversation_id": new["conversation_id"], "messages": []}
+    assert me.history() == {"conversation_id": new["conversation_id"], "messages": [], "pending": None}
     fake = genie({"text": "fresh"})
     me.send("hello again")
     assert [m["content"] for m in fake.calls[0]["messages"][1:]] == ["hello again"]
@@ -307,7 +306,7 @@ def test_new_conversation_can_come_with_the_first_message(genie, eval_token, cha
 def test_users_see_only_their_own_conversation(genie, eval_token, chat_as):
     genie({"text": "private"})
     chat_as(eval_token()).send("my secret order")
-    assert chat_as(eval_token()).history() == {"conversation_id": None, "messages": []}
+    assert chat_as(eval_token()).history() == {"conversation_id": None, "messages": [], "pending": None}
 
 
 # --- limits ---------------------------------------------------------------------------------------
@@ -423,8 +422,9 @@ def test_model_failure_after_a_tool_ran_saves_an_apology_with_the_trace(genie, e
     genie({"tools": [("add_to_cart", {"dish_id": dish})]}, LLMUnavailable("gone"))
     events = me.send("add something")
     saved = of(events, "error")[0]["saved"]
-    assert saved["content"] == chat_service.FAILED_REPLY and saved["tools"][0]["name"] == "add_to_cart"
-    assert [m["content"] for m in me.history()["messages"]] == ["add something", chat_service.FAILED_REPLY]
+    apology = "Sorry, I stopped answering partway. Before that I updated your cart."
+    assert saved["content"].startswith(apology) and saved["tools"][0]["name"] == "add_to_cart"
+    assert [m["content"] for m in me.history()["messages"]] == ["add something", saved["content"]]
     assert me.cart()["items"][0]["dish_id"] == dish
 
 

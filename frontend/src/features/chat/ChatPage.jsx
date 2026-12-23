@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Button from "../../components/ui/Button.jsx";
 import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import Loading from "../../components/ui/Loading.jsx";
@@ -11,6 +12,12 @@ import { useDeveloperView } from "./useDeveloperView.js";
 export default function ChatPage() {
   const chat = useChat();
   const [developerView, toggleDeveloperView] = useDeveloperView();
+  const [editing, setEditing] = useState(0); // counts Edit presses, to focus the input each time
+
+  async function send(text, options) {
+    setEditing(0);
+    return chat.send(text, options);
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
@@ -18,7 +25,7 @@ export default function ChatPage() {
         <header className="flex items-center justify-between border-b border-gray-200 bg-white px-5 py-3 rounded-t-2xl">
           <div>
             <h1 className="font-bold text-gray-900">Genie</h1>
-            <p className="text-xs text-gray-500">Finds food and fills your cart. You place the order.</p>
+            <p className="text-xs text-gray-500">Finds food, fills your cart, and orders only after you say yes.</p>
           </div>
           <div className="flex items-center gap-4">
             <label className="flex cursor-pointer items-center gap-1.5 text-xs text-gray-400" title="Show tool details">
@@ -32,14 +39,27 @@ export default function ChatPage() {
         </header>
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {chat.loading ? <Loading text="Loading your conversation…" /> : (
-            <MessageList messages={chat.messages} onPick={chat.send} developerView={developerView} />
+            <MessageList
+              messages={chat.messages}
+              pending={chat.pending}
+              busy={chat.sending}
+              onPick={send}
+              onConfirm={(id) => send("Confirm", { confirmPreview: id })}
+              onEdit={() => setEditing((n) => n + 1)}
+              developerView={developerView}
+            />
           )}
         </div>
         <div className="space-y-2 border-t border-gray-200 bg-white px-5 py-3 rounded-b-2xl">
           <ErrorMessage
             error={chat.error && { message: [chat.error.message, chat.error.nextStep].filter(Boolean).join(" ") }}
           />
-          <ChatInput onSend={chat.send} disabled={chat.sending || chat.loading} />
+          <ChatInput
+            onSend={send}
+            disabled={chat.sending || chat.loading}
+            focusSignal={editing}
+            placeholder={editing ? "Tell Genie what to change…" : undefined}
+          />
         </div>
       </section>
       <CartPanel />

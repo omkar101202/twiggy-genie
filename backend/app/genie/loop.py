@@ -1,7 +1,13 @@
-"""One chat turn: ask the model, run the tools it calls through /mcp, give it the results, repeat.
+"""One chat turn with the model: ask it, run the tools it calls through /mcp, give it the results, repeat.
 
-At most MAX_STEPS model calls per turn; the last one may not call tools, so it has to answer in words.
-Yields events for the browser as they happen, and fills in `turn` for saving afterwards.
+At most MAX_STEPS model calls per turn. Yields events for the browser as they happen, and fills in `turn`.
+
+What the model can't do by itself (services/consent.py decides what counts as a yes):
+- place an order: it has no place_order tool. A successful preview becomes the turn's pending order,
+  which only the user's clear yes in the next message can place (genie/actions.py).
+- cancel an order: cancel_order only checks the order and records a pending cancel; the model must ask.
+- replace the cart: add_to_cart always runs with replace_cart false. If the cart holds another
+  restaurant, the dish becomes a pending replace and the model must ask.
 """
 import json
 import time
@@ -10,31 +16,89 @@ from dataclasses import dataclass, field
 
 from app.genie import prompt
 from app.genie.llm import Completion, TextDelta
-from app.genie.mcp_client import CART_TOOLS, McpToolClient
+from app.genie.mcp_client import CART_TOOLS, McpToolClient, ToolOutcome, refused
 
 MAX_STEPS = 8
 TRACE_SUMMARY_CHARS = 300
 TOO_MANY_STEPS = "I stopped there because that took too many steps. Tell me what you'd like next."
 NO_ANSWER = "Sorry, I didn't get an answer this time. Please try again."
+PREVIEW_NOTE = ("The bill is shown to the user as a card with a Confirm button. Ask them to check it and confirm. "
+                "You can't place the order: the app places it only after their clear yes. Never say it is placed.")
 
 
 @dataclass
 class Turn:
     texts: list[str] = field(default_factory=list)
-    tools: list[dict] = field(default_factory=list)  # the trace the user sees
+    tools: list[dict] = field(default_factory=list)  # the trace
     llm_calls: list[dict] = field(default_factory=list)  # model, tokens and time of each model call
+    cards: dict = field(default_factory=dict)  # "preview" and/or "order", from tool data
+    pending: dict | None = None  # what the next message may say yes to
 
     @property
     def text(self) -> str:
         return "\n\n".join(t for t in self.texts if t.strip()).strip()
 
 
-def _arguments(raw: str):
+def parse_arguments(raw: str):
     try:
         value = json.loads(raw or "{}")
         return value if isinstance(value, dict) else raw
     except ValueError:
         return raw
+
+
+def trace_entry(call_id: str, name: str, arguments, outcome: ToolOutcome, ms: int, summary: str | None = None,
+                by: str = "genie") -> dict:
+    return {"id": call_id, "name": name, "arguments": arguments, "ok": outcome.ok, "code": outcome.code,
+            "summary": (summary or outcome.summary)[:TRACE_SUMMARY_CHARS], "ms": ms, "by": by}
+
+
+async def _add_to_cart(tools: McpToolClient, args: dict, turn: Turn) -> ToolOutcome:
+    args = {**args, "replace_cart": False}  # only code replaces a cart, after the user's yes
+    outcome = await tools.run("add_to_cart", args)
+    if outcome.code == "RESTAURANT_CONFLICT":
+        turn.pending = {"kind": "replace_cart", "dish_id": args.get("dish_id"), "quantity": args.get("quantity", 1),
+                        "mode": args.get("mode", "add"), "exclude_allergens": args.get("exclude_allergens") or []}
+        outcome.data["error"]["next_step"] = ("Ask the user whether to empty their cart and start a new one with "
+                                              "this dish. If they say yes, the app does it.")
+    elif outcome.ok and turn.pending and turn.pending["kind"] == "order":
+        turn.pending = None  # the cart changed after the preview, so that preview no longer counts
+        turn.cards.pop("preview", None)
+    return outcome
+
+
+async def _cancel_order(tools: McpToolClient, args: dict, turn: Turn) -> ToolOutcome:
+    """Never cancels: checks the order and records a pending cancel that the user's yes confirms."""
+    if not isinstance(args.get("order_id"), str):
+        return await tools.run("cancel_order", args)  # let /mcp report the bad argument
+    track = await tools.run("track_order", {"order_id": args["order_id"]})
+    if not track.ok:
+        return track
+    order = track.data
+    turn.cards["order"] = order
+    if not order.get("can_cancel"):
+        return refused("CANCEL_NOT_ALLOWED", f"This order is {order['status']} and can no longer be cancelled.",
+                       "Tell the user. Only PLACED or ACCEPTED orders can be cancelled.")
+    turn.pending = {"kind": "cancel", "order_id": order["id"]}
+    return refused("ASK_USER_FIRST", f"Ask the user to confirm cancelling the order from "
+                                     f"{order['restaurant']['name']} (₹{order['total']}).",
+                   "Their clear yes in the next message cancels it. You can't cancel it yourself.")
+
+
+async def run_tool(tools: McpToolClient, name: str, raw_arguments: str, turn: Turn) -> ToolOutcome:
+    args = parse_arguments(raw_arguments)
+    if name == "add_to_cart" and isinstance(args, dict):
+        return await _add_to_cart(tools, args, turn)
+    if name == "cancel_order" and isinstance(args, dict) and name in tools.allowed:
+        return await _cancel_order(tools, args, turn)
+    outcome = await tools.call(name, raw_arguments)
+    if name == "preview_order" and outcome.ok and outcome.secret:
+        turn.pending = {"kind": "order", "confirmation_id": outcome.secret, "total": outcome.data.get("total"),
+                        "level": outcome.data.get("level")}
+        turn.cards["preview"] = outcome.data
+    elif name == "track_order" and outcome.ok:
+        turn.cards["order"] = outcome.data
+    return outcome
 
 
 async def run_turn(llm, tools: McpToolClient, specs: list[dict], messages: list[dict], turn: Turn
@@ -64,18 +128,19 @@ async def run_turn(llm, tools: McpToolClient, specs: list[dict], messages: list[
         messages.append({"role": "assistant", "content": completion.text or None,
                          "tool_calls": [c.as_message_part() for c in completion.tool_calls]})
         for call in completion.tool_calls:
-            yield "tool_call", {"id": call.id, "name": call.name, "arguments": _arguments(call.arguments)}
+            arguments = parse_arguments(call.arguments)
+            yield "tool_call", {"id": call.id, "name": call.name, "arguments": arguments}
             started = time.perf_counter()
-            outcome = await tools.call(call.name, call.arguments)
-            entry = {"id": call.id, "name": call.name, "arguments": _arguments(call.arguments), "ok": outcome.ok,
-                     "code": outcome.code, "summary": outcome.summary[:TRACE_SUMMARY_CHARS],
-                     "ms": int((time.perf_counter() - started) * 1000)}
+            outcome = await run_tool(tools, call.name, call.arguments, turn)
+            entry = trace_entry(call.id, call.name, arguments, outcome, int((time.perf_counter() - started) * 1000))
             turn.tools.append(entry)
             yield "tool_result", entry
             if call.name in CART_TOOLS:
                 yield "cart_updated", {}
+            data = {**outcome.data, "note": PREVIEW_NOTE} if call.name == "preview_order" and outcome.ok \
+                else outcome.data
             messages.append({"role": "tool", "tool_call_id": call.id, "name": call.name,
-                             "content": prompt.tool_result_text(outcome.data)})
+                             "content": prompt.tool_result_text(data)})
     if not turn.text:
         turn.texts.append(NO_ANSWER)
         yield "text", {"delta": NO_ANSWER}

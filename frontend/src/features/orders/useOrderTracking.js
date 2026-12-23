@@ -6,8 +6,9 @@ const POLL_MS = 5000;
 
 // Loads one order and refreshes it every 5 seconds. Polling stops when the order is DELIVERED or
 // CANCELLED, and pauses while the browser tab is hidden (it refreshes at once when the tab returns).
-export function useOrderTracking(id) {
-  const [order, setOrder] = useState(null);
+// `initial` (optional) is a copy of the order already on screen, shown until the first refresh.
+export function useOrderTracking(id, initial = null) {
+  const [order, setOrder] = useState(initial);
   const [error, setError] = useState(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState(null);

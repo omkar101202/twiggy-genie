@@ -24,18 +24,35 @@ function Welcome({ onPick }) {
   );
 }
 
+// The latest card of each order follows it live; earlier cards of the same order stay as they were.
+function liveOrderKeys(messages) {
+  const latest = new Map();
+  for (const m of messages) if (m.order) latest.set(m.order.id, m.key);
+  return new Set(latest.values());
+}
+
 // The scrolling list of messages; keeps the newest in view.
-export default function MessageList({ messages, onPick, developerView = false }) {
+export default function MessageList({ messages, pending, onPick, onConfirm, onEdit, busy, developerView = false }) {
   const end = useRef(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
   if (!messages.length) return <Welcome onPick={onPick} />;
+  const live = liveOrderKeys(messages);
   return (
     <div className="space-y-4">
       {messages.map((m) => (
-        <MessageBubble key={m.key} message={m} developerView={developerView} />
+        <MessageBubble
+          key={m.key}
+          message={m}
+          developerView={developerView}
+          previewCurrent={pending?.kind === "order" && pending.message_id === m.id}
+          orderLive={live.has(m.key)}
+          busy={busy}
+          onConfirm={onConfirm}
+          onEdit={onEdit}
+        />
       ))}
       <div ref={end} />
     </div>

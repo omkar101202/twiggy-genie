@@ -1,0 +1,134 @@
+"""Turns handled by code alone, without the model: the user's answer to the question Genie was waiting on.
+
+- place:    a clear yes (or Confirm on the current preview card) -> place_order with the saved id.
+            Above ₹2,000 the first try returns RECONFIRMATION_REQUIRED: a new preview asks once more.
+            If the cart changed, or the preview expired or was used, nothing is placed: a new preview is shown.
+- outdated: Confirm on a card that isn't the current preview -> nothing is placed; a new preview is shown.
+- cancel / replace: a clear yes -> cancel_order / add_to_cart with replace_cart, as asked.
+- declined: a clear no -> nothing happens.
+
+Replies are fixed sentences built from the tools' structured results. All calls go through /mcp, and each
+step is streamed as it happens. Confirmation ids never appear in the trace, the reply or the events.
+"""
+import time
+from collections.abc import AsyncIterator
+
+from app.genie.loop import Turn, trace_entry
+from app.genie.mcp_client import McpToolClient, ToolOutcome
+
+STALE_REASONS = {
+    "CONFIRMATION_STALE": "Your cart, address or spending limit changed after that preview, so I didn't place it.",
+    "CONFIRMATION_EXPIRED": "That preview is more than 10 minutes old, so I didn't place it.",
+    "CONFIRMATION_USED": "That preview was already used, so I didn't place anything new.",
+    "CONFIRMATION_NOT_FOUND": "That preview is out of date, so I didn't place it.",
+}
+OUTDATED = "That preview is out of date, so I didn't place it."
+DECLINED = {
+    "order": "Okay, I won't place it. Your cart is still here whenever you're ready.",
+    "cancel": "Okay, I won't cancel it. Your order carries on as before.",
+    "replace_cart": "Okay, I'll keep your current cart as it is.",
+}
+
+Events = AsyncIterator[tuple[str, dict]]
+
+
+class _Steps:
+    """Runs tools by code and records them in the trace, the way the browser shows tool steps."""
+
+    def __init__(self, tools: McpToolClient, turn: Turn):
+        self.tools, self.turn, self.n = tools, turn, 0
+        self.last: ToolOutcome | None = None
+
+    async def run(self, name: str, arguments: dict, shown_arguments: dict, done_label: str) -> Events:
+        """Yields the step's events; the outcome is left in self.last."""
+        self.n += 1
+        call_id = f"code_{self.n}"
+        yield "tool_call", {"id": call_id, "name": name, "arguments": shown_arguments}
+        started = time.perf_counter()
+        outcome = await self.tools.run(name, arguments)
+        summary = done_label if outcome.ok else f"Not done: {outcome.message}"
+        entry = trace_entry(call_id, name, shown_arguments, outcome, int((time.perf_counter() - started) * 1000),
+                            summary=summary, by="code")
+        self.turn.tools.append(entry)
+        self.last = outcome
+        yield "tool_result", entry
+        if name in ("add_to_cart", "place_order", "cancel_order"):
+            yield "cart_updated", {}
+
+    def say(self, text: str) -> tuple[str, dict]:
+        self.turn.texts.append(text)
+        return "text", {"delta": text}
+
+
+async def _new_preview(steps: _Steps, lead: str) -> Events:
+    async for e in steps.run("preview_order", {}, {}, "Prepared a new bill"):
+        yield e
+    preview = steps.last
+    if preview.ok and preview.secret:
+        steps.turn.pending = {"kind": "order", "confirmation_id": preview.secret, "total": preview.data["total"],
+                              "level": preview.data["level"]}
+        steps.turn.cards["preview"] = preview.data
+        yield steps.say(f"{lead} Here's the current bill (₹{preview.data['total']}): confirm if it looks right.")
+    else:
+        yield steps.say(f"{lead} {preview.message}".strip())
+
+
+async def _place(steps: _Steps, pending: dict) -> Events:
+    async for e in steps.run("place_order", {"confirmation_id": pending["confirmation_id"]}, {},
+                             "Placed after your confirmation"):
+        yield e
+    placed = steps.last
+    if placed.ok:
+        o = placed.data
+        steps.turn.cards["order"] = o
+        yield steps.say(f"Done! Your order from {o['restaurant']['name']} is placed: ₹{o['total']}, arriving in "
+                        f"about {o['minutes_left']} min. You can follow it below.")
+    elif placed.code == "RECONFIRMATION_REQUIRED":
+        lead = f"This order is ₹{pending['total']}, above ₹2,000, so please confirm once more."
+        async for e in _new_preview(steps, lead):
+            yield e
+    elif placed.code in STALE_REASONS:
+        async for e in _new_preview(steps, STALE_REASONS[placed.code]):
+            yield e
+    else:
+        yield steps.say(f"I didn't place the order: {placed.message}")
+
+
+async def _cancel(steps: _Steps, pending: dict) -> Events:
+    order_id = pending["order_id"]
+    async for e in steps.run("cancel_order", {"order_id": order_id}, {"order_id": order_id},
+                             "Cancelled after your confirmation"):
+        yield e
+    out = steps.last
+    if out.ok:
+        steps.turn.cards["order"] = out.data
+        yield steps.say(f"Your order from {out.data['restaurant']['name']} is cancelled.")
+    else:
+        yield steps.say(f"I couldn't cancel it: {out.message}")
+
+
+async def _replace(steps: _Steps, pending: dict) -> Events:
+    args = {"dish_id": pending["dish_id"], "quantity": pending["quantity"], "mode": pending["mode"],
+            "replace_cart": True, "exclude_allergens": pending["exclude_allergens"]}
+    shown = {k: v for k, v in args.items() if v not in (None, [])}
+    async for e in steps.run("add_to_cart", args, shown, "Replaced your cart after your confirmation"):
+        yield e
+    out = steps.last
+    if out.ok:
+        item = next((i for i in out.data["items"] if i["dish_id"] == pending["dish_id"]), None)
+        what = f"{item['quantity']} x {item['name']}" if item else "your dish"
+        yield steps.say(f"Done: I started a new cart from {out.data['restaurant']['name']} with {what}. "
+                        f"Total ₹{out.data['total']}.")
+    else:
+        yield steps.say(f"I couldn't change the cart: {out.message} Your old cart is unchanged.")
+
+
+async def run_action(action: str, pending: dict | None, tools: McpToolClient, turn: Turn) -> Events:
+    steps = _Steps(tools, turn)
+    if action == "declined":
+        yield steps.say(DECLINED[pending["kind"]])
+        return
+    flow = {"place": lambda: _place(steps, pending), "outdated": lambda: _new_preview(steps, OUTDATED),
+            "cancel": lambda: _cancel(steps, pending), "replace": lambda: _replace(steps, pending)}[action]
+    async for e in flow():
+        yield e

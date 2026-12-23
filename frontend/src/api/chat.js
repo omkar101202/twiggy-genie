@@ -23,15 +23,17 @@ function parseEvent(block) {
 }
 
 // Sends one message and calls onEvent(type, data) for each event as it arrives.
+// confirmPreview: the reply id of the preview card whose Confirm was pressed.
 // A refusal before streaming (too long, too fast, usage limit) throws an ApiError instead.
-export async function sendMessage(message, onEvent) {
+export async function sendMessage(message, onEvent, { confirmPreview } = {}) {
+  const body = confirmPreview != null ? { message, confirm_preview: confirmPreview } : { message };
   let res;
   try {
     res = await fetch("/api/chat", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify(body),
     });
   } catch {
     throw NETWORK_ERROR;

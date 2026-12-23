@@ -1,16 +1,22 @@
-"""Chat rules: who may send what, how much history the model sees, and what gets saved.
+"""Chat rules: who may send what, how much history the model sees, what Genie may act on, and what is saved.
 
 - A message is 1 to MAX_MESSAGE_CHARS characters. At most CHAT_RATE_PER_MINUTE messages a minute per user.
 - All users together may spend LLM_DAILY_SPEND_CAP_USD a day (India time), counted from the cost saved
   on messages. Once reached, Genie rests until tomorrow; the rest of the site keeps working.
 - The model sees the last HISTORY_MESSAGES messages of the conversation, the current one included.
+- The yes gate: a conversation has at most one pending question (an order preview, a cancel, or replacing
+  the cart), saved with the reply that asked it. Only the user's very next message answers it, so it is
+  cleared as soon as that message arrives. A clear yes (services/consent.py) runs it, a clear no drops it,
+  and anything else goes to the model, which can't place, cancel or replace by itself. Confirm on a
+  preview card counts only for the current pending preview of the user's own conversation.
 - A turn is saved only when it finished: the user's message and Genie's reply, together, with the tool
-  trace, the model that answered, tokens, time and cost at that model's list price. If the model failed
-  before any tool ran, nothing is saved. If it failed after tools ran (the cart may have changed), the
-  reply saved is a short apology with the trace, never half an answer.
+  trace, cards, the model that answered, tokens, time and cost at that model's list price. If the model
+  failed before any tool ran, nothing is saved. If it failed after tools ran (the cart may have changed),
+  the reply saved says what was done, built from the trace, never half an answer.
 - Each user sees only their own conversations. "New conversation" starts an empty one.
 - Genie writes a dish's id in brackets after its name ("Masala Dosa [D2101]"). The reply's dish cards are
   built from those ids out of the database, checked for this user like a menu, never from the model's text.
+  Preview and order cards come from the tools' structured results. Confirmation ids are never shown.
 """
 import re
 from dataclasses import dataclass
@@ -25,17 +31,32 @@ from app.core.errors import AppError
 from app.core.settings import get_settings
 from app.db.models import Conversation, Message
 from app.services import cart as carts
-from app.services import catalogue, profiles
+from app.services import catalogue, consent, profiles
 
 MAX_MESSAGE_CHARS = 1000
 MAX_CARDS = 6
 DISH_ID_IN_TEXT = re.compile(r"\[(D\d{4})\]")
 HISTORY_MESSAGES = 20
 SHOWN_MESSAGES = 100  # GET /api/chat returns at most this many, the latest
-FAILED_REPLY = ("Sorry, I couldn't finish that because the assistant stopped answering. "
-                "Your cart on the right is up to date. Please try again in a moment.")
+CONFIRM_TEXT = "Confirm"  # saved as the user's message when the Confirm button is used
 UNAVAILABLE = AppError("GENIE_UNAVAILABLE", "Genie can't answer right now.",
                        "Try again in a minute. You can still order from the Restaurants and Cart pages.", status=503)
+DONE_PHRASES = {"add_to_cart": "updated your cart", "preview_order": "prepared your bill",
+                "search_restaurants": "searched for dishes", "get_menu": "looked at a menu",
+                "view_cart": "checked your cart", "track_order": "checked your order"}
+
+# The model's notes for the turn, when the user's message relates to a pending question.
+NOTES = {
+    "yes_without_pending": ("The user's message looks like a yes, but nothing is waiting for their confirmation, so "
+                            "no order can be placed now. If they want to order, call preview_order and ask them to "
+                            "confirm the bill. If they were answering another question of yours, act on that."),
+    "order_not_a_yes": ("An order preview was waiting, but this message isn't a clear yes, so nothing was placed and "
+                        "that preview no longer counts. If they asked for a change, make it and preview again."),
+    "cancel_not_a_yes": ("You asked whether to cancel an order, but this message isn't a clear yes, so nothing was "
+                         "cancelled. Ask again if they still want to cancel."),
+    "replace_cart_not_a_yes": ("You asked whether to replace the cart, but this message isn't a clear yes, so the "
+                               "cart is unchanged."),
+}
 
 
 @dataclass
@@ -45,6 +66,9 @@ class TurnStart:
     history: list[dict]  # earlier messages for the model, oldest first
     profile: dict
     cart: dict
+    action: str | None = None  # place / outdated / cancel / replace / declined: handled by code, no model
+    pending: dict | None = None  # the question this message answers, if any
+    note: str | None = None  # for the model, when the message relates to a pending question
 
 
 def check_message(message) -> str:
@@ -88,9 +112,10 @@ def _limit(db: Db, user_id: UUID) -> None:
                        "Try again tomorrow. You can still order from the Restaurants and Cart pages.", status=503)
 
 
-def _latest(db: Db, user_id: UUID) -> Conversation | None:
-    return db.scalars(select(Conversation).where(Conversation.user_id == user_id)
-                      .order_by(Conversation.created_at.desc(), Conversation.id.desc()).limit(1)).first()
+def _latest(db: Db, user_id: UUID, lock: bool = False) -> Conversation | None:
+    query = (select(Conversation).where(Conversation.user_id == user_id)
+             .order_by(Conversation.created_at.desc(), Conversation.id.desc()).limit(1))
+    return db.scalars(query.with_for_update() if lock else query).first()
 
 
 def new_conversation(db: Db, user_id: UUID) -> Conversation:
@@ -108,17 +133,38 @@ def _profile_view(profile) -> dict:
             "budget": profile.default_budget}
 
 
-def start_turn(db: Db, user_id: UUID, message: str, start_new: bool = False) -> TurnStart:
-    """Checks everything before the model is called. Raises AppError; nothing is spent on a refusal."""
+def decide(pending: dict | None, message: str, confirm_preview: int | None) -> tuple[str | None, str | None]:
+    """(action for code, note for the model) for a message, given the question that was pending."""
+    if confirm_preview is not None:
+        if pending and pending["kind"] == "order" and pending.get("message_id") == confirm_preview:
+            return "place", None
+        return "outdated", None
+    answer = consent.classify(message)
+    if pending is None:
+        return None, NOTES["yes_without_pending"] if answer == consent.YES else None
+    if answer == consent.YES:
+        return {"order": "place", "cancel": "cancel", "replace_cart": "replace"}[pending["kind"]], None
+    if answer == consent.NO:
+        return "declined", None
+    return None, NOTES[f"{pending['kind']}_not_a_yes"]
+
+
+def start_turn(db: Db, user_id: UUID, message: str, start_new: bool = False,
+               confirm_preview: int | None = None) -> TurnStart:
+    """Checks everything before anything runs. Raises AppError; nothing is spent on a refusal.
+    Takes the pending question off the conversation: only this message can answer it."""
     profile = profiles.get_profile(db, user_id)
     _limit(db, user_id)
-    conv = None if start_new else _latest(db, user_id)
+    conv = None if start_new else _latest(db, user_id, lock=True)
     if conv is None:
         conv = new_conversation(db, user_id)
+    pending, conv.pending = conv.pending, None
+    action, note = decide(pending, message, confirm_preview)
     rows = db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.role.in_(("user", "assistant")))
                       .order_by(Message.id.desc()).limit(HISTORY_MESSAGES - 1)).all()
     history = [{"role": m.role, "content": m.content} for m in reversed(rows)]
-    return TurnStart(conv.id, user_id, history, _profile_view(profile), carts.get(db, profile))
+    return TurnStart(conv.id, user_id, history, _profile_view(profile), carts.get(db, profile),
+                     action=action, pending=pending if action else None, note=note)
 
 
 def dish_ids_in(reply: str) -> list[str]:
@@ -127,7 +173,7 @@ def dish_ids_in(reply: str) -> list[str]:
     return ids[:MAX_CARDS]
 
 
-def _cards(db: Db, user_id: UUID, reply: str) -> list[dict]:
+def _dish_cards(db: Db, user_id: UUID, reply: str) -> list[dict]:
     ids = dish_ids_in(reply)
     if not ids:
         return []
@@ -135,18 +181,30 @@ def _cards(db: Db, user_id: UUID, reply: str) -> list[dict]:
     return catalogue.dish_cards(db, profile, ids, carts.get(db, profile)["extra_allergens"])
 
 
+def failed_reply(tools: list[dict]) -> str:
+    """What to say when the model stopped answering after tools ran: what was actually done."""
+    done = list(dict.fromkeys(DONE_PHRASES[t["name"]] for t in tools if t["ok"] and t["name"] in DONE_PHRASES))
+    did = (" Before that I " + (done[0] if len(done) == 1 else ", ".join(done[:-1]) + " and " + done[-1]) + ".") \
+        if done else ""
+    return (f"Sorry, I stopped answering partway.{did} Your cart on the right is up to date. "
+            "Please try again in a moment.")
+
+
 def save_turn(db: Db, start: TurnStart, message: str, reply: str, tools: list[dict], llm_calls: list[dict],
-              latency_ms: int) -> dict:
-    """Saves the user's message and the reply together, with the reply's dish cards. The reply's model is the
-    one that answered last; its cost adds up every model call at that call's model price."""
+              latency_ms: int, cards: dict | None = None, pending: dict | None = None) -> dict:
+    """Saves the user's message and the reply together, with the reply's cards, and the reply's question
+    (if any) as the conversation's pending one. The reply's model is the one that answered last; its cost
+    adds up every model call at that call's model price."""
     cost = sum((cost_usd(c["model"], c["input_tokens"], c["output_tokens"]) for c in llm_calls), Decimal(0))
     calls = [{**c, "cost_usd": str(cost_usd(c["model"], c["input_tokens"], c["output_tokens"]))} for c in llm_calls]
+    cards = cards or {}
     user_msg = Message(conversation_id=start.conversation_id, role="user", content=message)
     db.add(user_msg)
     db.flush()  # the user's message gets the smaller id, so history stays in order
     reply_msg = Message(
         conversation_id=start.conversation_id, role="assistant", content=reply,
-        tool_trace={"tools": tools, "llm_calls": calls, "dishes": _cards(db, start.user_id, reply)},
+        tool_trace={"tools": tools, "llm_calls": calls, "dishes": _dish_cards(db, start.user_id, reply),
+                    "preview": cards.get("preview"), "order": cards.get("order")},
         model=llm_calls[-1]["model"] if llm_calls else None,
         input_tokens=sum(c["input_tokens"] for c in llm_calls),
         output_tokens=sum(c["output_tokens"] for c in llm_calls),
@@ -154,20 +212,30 @@ def save_turn(db: Db, start: TurnStart, message: str, reply: str, tools: list[di
     db.add(reply_msg)
     db.flush()
     db.refresh(reply_msg, ["created_at"])
-    return _message_view(reply_msg)
+    conv = db.get(Conversation, start.conversation_id, with_for_update=True)
+    conv.pending = {**pending, "message_id": reply_msg.id} if pending else None
+    db.flush()
+    return {"message": _message_view(reply_msg), "pending": pending_view(conv.pending)}
+
+
+def pending_view(pending: dict | None) -> dict | None:
+    """What the browser may know about the pending question: its kind and the reply that asked it."""
+    return {"kind": pending["kind"], "message_id": pending["message_id"]} if pending else None
 
 
 def _message_view(m: Message) -> dict:
     trace = (m.tool_trace or {}) if m.role == "assistant" else {}
     return {"id": m.id, "role": m.role, "content": m.content, "created_at": m.created_at.isoformat(),
-            "tools": trace.get("tools", []), "dishes": trace.get("dishes", [])}
+            "tools": trace.get("tools", []), "dishes": trace.get("dishes", []),
+            "preview": trace.get("preview"), "order": trace.get("order")}
 
 
 def latest_conversation(db: Db, user_id: UUID) -> dict:
-    """The user's latest conversation, its messages in the order they were written."""
+    """The user's latest conversation, its messages in the order they were written, and what is pending."""
     conv = _latest(db, user_id)
     if conv is None:
-        return {"conversation_id": None, "messages": []}
+        return {"conversation_id": None, "messages": [], "pending": None}
     rows = db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.role.in_(("user", "assistant")))
                       .order_by(Message.id.desc()).limit(SHOWN_MESSAGES)).all()
-    return {"conversation_id": str(conv.id), "messages": [_message_view(m) for m in reversed(rows)]}
+    return {"conversation_id": str(conv.id), "messages": [_message_view(m) for m in reversed(rows)],
+            "pending": pending_view(conv.pending)}

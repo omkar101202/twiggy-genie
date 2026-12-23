@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "../../components/ui/Button.jsx";
 
 export const MAX_CHARS = 1000; // the server refuses longer messages
+const DEFAULT_PLACEHOLDER = "Ask Genie, e.g. “something spicy under ₹300”";
 
 // Enter sends, Shift+Enter starts a new line. If the message didn't go through, the text stays.
-export default function ChatInput({ onSend, disabled }) {
+// Each change of `focusSignal` puts the cursor in the box (e.g. after Edit on a bill).
+export default function ChatInput({ onSend, disabled, placeholder = DEFAULT_PLACEHOLDER, focusSignal = 0 }) {
   const [text, setText] = useState("");
+  const box = useRef(null);
+
+  useEffect(() => {
+    if (focusSignal) box.current?.focus();
+  }, [focusSignal]);
 
   async function submit() {
     const message = text.trim();
@@ -25,6 +32,7 @@ export default function ChatInput({ onSend, disabled }) {
     >
       <div className="flex-1">
         <textarea
+          ref={box}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
@@ -35,7 +43,7 @@ export default function ChatInput({ onSend, disabled }) {
           }}
           maxLength={MAX_CHARS}
           rows={2}
-          placeholder="Ask Genie, e.g. “something spicy under ₹300”"
+          placeholder={placeholder}
           aria-label="Message to Genie"
           className="w-full resize-none rounded-xl border border-gray-300 px-3 py-2 focus:border-orange-500 focus:outline-none"
         />

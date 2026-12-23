@@ -1,8 +1,11 @@
 """Runs one checked turn and streams it to the browser as server-sent events.
 
 Events: start, text (as it is written), tool_call, tool_result, cart_updated (reload GET /api/cart),
-then done (the saved reply) or error (a friendly message in the usual error format).
+then done ({"message": the saved reply, "pending": what the next message may say yes to}) or error
+(a friendly message in the usual error format).
 
+A turn is either the user's answer to a pending question, run by code with fixed replies and no model
+(genie/actions.py), or a normal turn with the model (genie/loop.py).
 The turn's internal key is made first and deleted at the end, whatever happens.
 """
 import json
@@ -14,7 +17,7 @@ import anyio
 import anyio.to_thread
 
 from app.core.errors import error_body
-from app.genie import prompt
+from app.genie import actions, prompt
 from app.genie.llm import LLMUnavailable
 from app.genie.loop import Turn, run_turn
 from app.genie.mcp_client import McpToolClient, ToolsUnavailable
@@ -36,6 +39,18 @@ async def run_in_db(app, work):
     return await anyio.to_thread.run_sync(run)
 
 
+async def _events(llm, tools: McpToolClient, start: chat.TurnStart, message: str, turn: Turn):
+    if start.action:
+        async for e in actions.run_action(start.action, start.pending, tools, turn):
+            yield e
+        return
+    specs = await tools.function_specs()
+    messages = [prompt.system_message(start.profile, start.cart, start.note),
+                *start.history, {"role": "user", "content": message}]
+    async for e in run_turn(llm, tools, specs, messages, turn):
+        yield e
+
+
 async def stream_turn(app, base_url: str, llm, start: chat.TurnStart, message: str) -> AsyncIterator[str]:
     started = time.perf_counter()
     yield sse("start", {"conversation_id": str(start.conversation_id)})
@@ -43,10 +58,7 @@ async def stream_turn(app, base_url: str, llm, start: chat.TurnStart, message: s
     try:
         key = await run_in_db(app, lambda db: tokens.create_internal(db, start.user_id))
         tools = McpToolClient(app, base_url, key["token"])
-        specs = await tools.function_specs()
-        messages = [prompt.system_message(start.profile, start.cart),
-                    *start.history, {"role": "user", "content": message}]
-        async for event, data in run_turn(llm, tools, specs, messages, turn):
+        async for event, data in _events(llm, tools, start, message, turn):
             yield sse(event, data)
     except (LLMUnavailable, ToolsUnavailable) as e:
         failure = e
@@ -68,21 +80,23 @@ async def stream_turn(app, base_url: str, llm, start: chat.TurnStart, message: s
     if failure is None:
         try:
             saved = await run_in_db(app, lambda db: chat.save_turn(db, start, message, turn.text, turn.tools,
-                                                             turn.llm_calls, latency))
+                                                             turn.llm_calls, latency, turn.cards, turn.pending))
         except Exception as e:
             log.error("Saving a Genie turn failed: %s", type(e).__name__)
             yield sse("error", {**_unavailable(), "saved": None})
             return
-        yield sse("done", {"message": saved})
+        yield sse("done", saved)
         return
     saved = None
     if turn.tools:  # tools ran, so the cart may have changed: keep an honest record, never half an answer
         try:
-            saved = await run_in_db(app, lambda db: chat.save_turn(db, start, message, chat.FAILED_REPLY, turn.tools,
-                                                             turn.llm_calls, latency))
+            saved = await run_in_db(app, lambda db: chat.save_turn(
+                db, start, message, chat.failed_reply(turn.tools), turn.tools, turn.llm_calls, latency,
+                turn.cards, turn.pending))
         except Exception as e:
             log.error("Saving a failed Genie turn failed: %s", type(e).__name__)
-    yield sse("error", {**_unavailable(), "saved": saved})
+    yield sse("error", {**_unavailable(), "saved": saved["message"] if saved else None,
+                        "pending": saved["pending"] if saved else None})
 
 
 def _unavailable() -> dict:

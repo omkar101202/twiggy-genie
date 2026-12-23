@@ -245,6 +245,8 @@ class Conversation(Base):
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, server_default=UUID_DEFAULT)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(TS, server_default=NOW)
+    # What Genie is waiting for a yes on (migration 0004); NULL when nothing is pending.
+    pending: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
 
 class Message(Base):
