@@ -55,6 +55,8 @@ Optional: `npm run build` in `frontend\` writes `frontend\dist`, and the backend
 
 There is no real restaurant or rider: an order's status is worked out from the time since it was placed, so no background job is needed. It moves through PLACED, ACCEPTED (after 10% of the delivery time), PREPARING (20%), OUT_FOR_DELIVERY (60%) and DELIVERED (100%). An order can be cancelled only while it is PLACED or ACCEPTED.
 
+**Live updates.** The order page and the order card in the Genie chat follow the order through `GET /api/orders/:id/stream` (server-sent events). The server sends the order as soon as its status, minutes left or cancel option changes. It sleeps until the next stage starts, and re-reads the order at least every 15 s, so a cancel from another tab shows up. Each stream closes after about 230 s (under 4 minutes, inside a serverless time limit) and the browser opens a new one by itself. A delivered or cancelled order ends the stream. If the stream can't be used, the page goes back to asking `GET /api/orders/:id` every 5 seconds. Another user's order is "not found", and no stream holds a database connection while it waits. In the chat, a change while you watch shows as "🛵 Out for delivery · just now".
+
 `DEMO_DELIVERY_MINUTES=4` (set on the live site too) makes every order arrive in 4 minutes, so you can watch it reach DELIVERED. The order page then says "Demo mode: delivery sped up", and the timeline and minutes left use the demo time. The order's saved `eta_minutes` is still the real ETA. Leave the variable empty for real ETAs.
 
 ## MCP server (for AI assistants)

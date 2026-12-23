@@ -3,7 +3,7 @@ import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import CancelOrderButton from "../orders/CancelOrderButton.jsx";
 import OrderTimeline from "../orders/OrderTimeline.jsx";
 import StatusBadge from "../orders/StatusBadge.jsx";
-import { isFinished } from "../orders/orderStatus.js";
+import { STATUS_INFO, isFinished } from "../orders/orderStatus.js";
 import { useOrderTracking } from "../orders/useOrderTracking.js";
 
 function Summary({ order, children }) {
@@ -21,11 +21,23 @@ function Summary({ order, children }) {
   );
 }
 
-// The latest card of an order follows it live (every 5 s, like the order page).
+// A status change seen while the chat was open, e.g. "🛵 Out for delivery · just now".
+function ChangeLine({ change }) {
+  if (!change) return null;
+  const info = STATUS_INFO[change.status];
+  return (
+    <p role="status" className="mt-2 rounded-lg bg-orange-50 px-3 py-2 font-medium text-orange-800">
+      {info?.icon} {info?.label ?? change.status} · just now
+    </p>
+  );
+}
+
+// The latest card of an order follows it live (the server's stream, or every 5 s if that fails).
 function LiveOrderCard({ saved }) {
-  const { order, cancel, cancelling, cancelError } = useOrderTracking(saved.id, saved);
+  const { order, cancel, cancelling, cancelError, change } = useOrderTracking(saved.id, saved);
   return (
     <Summary order={order}>
+      <ChangeLine change={change} />
       {!isFinished(order.status) && (
         <p className="mt-1 font-medium text-orange-700">Arriving in about {order.minutes_left} min</p>
       )}

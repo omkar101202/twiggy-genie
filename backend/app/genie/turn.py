@@ -8,13 +8,11 @@ A turn is either the user's answer to a pending question, run by code with fixed
 (genie/actions.py), or a normal turn with the model (genie/loop.py).
 The turn's internal key is made first and deleted at the end, whatever happens.
 """
-import json
 import logging
 import time
 from collections.abc import AsyncIterator
 
 import anyio
-import anyio.to_thread
 
 from app.core.errors import error_body
 from app.genie import actions, prompt
@@ -22,23 +20,13 @@ from app.genie.llm import LLMUnavailable
 from app.genie.loop import Rules, Turn, run_turn
 from app.genie.mcp_client import McpToolClient, ToolsUnavailable
 from app.guardrails.replies import Instructions
-from app.mcp_server.db import session
+from app.core.streaming import run_in_db, sse  # noqa: F401 (run_in_db is also used by api/chat.py)
 from app.services import catalogue, chat, tokens
 
 log = logging.getLogger("twiggy.genie")
 INSTRUCTIONS = Instructions(prompt.private_text(), prompt.DATA_MARKERS)  # never repeated to the user
 
 
-def sse(event: str, data: dict) -> str:
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"
-
-
-async def run_in_db(app, work):
-    """Runs work(db) in its own transaction, in a worker thread."""
-    def run():
-        with session(app) as db:
-            return work(db)
-    return await anyio.to_thread.run_sync(run)
 
 
 async def _events(app, llm, tools: McpToolClient, start: chat.TurnStart, message: str, turn: Turn):

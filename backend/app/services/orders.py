@@ -242,6 +242,14 @@ def get_order(db: Db, user_id, order_id) -> dict:
     return _order_view(db, _find_order(db, user_id, order_id), _db_now(db))
 
 
+def live_order(db: Db, user_id, order_id) -> dict:
+    """The order as get_order gives it, plus "next_change_in": seconds until its next stage (None when
+    finished). Used by the live stream, GET /api/orders/:id/stream."""
+    order, now = _find_order(db, user_id, order_id), _db_now(db)
+    return {**_order_view(db, order, now), "next_change_in": order_status.seconds_to_next_change(
+        order.placed_at, order.eta_minutes, order.cancelled_at, now)}
+
+
 def latest_order(db: Db, user_id) -> dict:
     """track_order without an order id: the user's newest order."""
     order = db.scalars(select(Order).where(Order.user_id == user_id)

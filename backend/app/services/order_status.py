@@ -37,6 +37,31 @@ def _stage_at(start: datetime, total: timedelta, moment: datetime) -> str:
     return current
 
 
+def seconds_to_next_change(placed_at: datetime, eta_minutes: int, cancelled_at: datetime | None,
+                           now: datetime) -> float | None:
+    """Seconds until the next stage starts, or None when the order is finished (delivered or cancelled)."""
+    if cancelled_at is not None:
+        return None
+    total = timedelta(minutes=delivery_minutes(eta_minutes))
+    ahead = [(placed_at + total * share - now).total_seconds() for _, share in STAGES]
+    ahead = [s for s in ahead if s > 0]
+    return min(ahead) if ahead else None
+
+
+# The live stream (GET /api/orders/:id/stream): it re-reads the order at least every RECHECK_SECONDS
+# (a cancel from the chat or another tab shows up), and closes after STREAM_SECONDS so no connection
+# outlives a serverless time limit; the browser then reconnects.
+STREAM_SECONDS = 230
+RECHECK_SECONDS = 15
+
+
+def stream_wait(next_change: float | None, stream_left: float) -> float:
+    """How long the stream sleeps before reading the order again: until the next stage, a recheck, or
+    the end of the stream, whichever is first (never less than a short moment)."""
+    options = [RECHECK_SECONDS, stream_left] + ([next_change + 0.2] if next_change is not None else [])
+    return max(0.05, min(options))
+
+
 def status_of(placed_at: datetime, eta_minutes: int, cancelled_at: datetime | None, now: datetime) -> dict:
     """Status, timeline, minutes left and whether it can be cancelled, at database time `now`."""
     minutes = delivery_minutes(eta_minutes)
