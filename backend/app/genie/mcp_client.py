@@ -17,6 +17,9 @@ GENIE_TOOLS = ("search_restaurants", "get_menu", "add_to_cart", "view_cart", "pr
 CART_TOOLS = ("add_to_cart", "view_cart")
 _CONFIRMATION_ID = re.compile(r"cf_[A-Za-z0-9_-]+")
 HIDDEN = "(kept by Genie)"
+# Genie's calls never leave the process, so they use this fixed address, which /mcp always accepts
+# (mcp_server/server.py). The public site address and MCP_ALLOWED_HOSTS never matter for Genie.
+INTERNAL_HOST = "genie.internal"
 
 
 class ToolsUnavailable(Exception):
@@ -49,9 +52,10 @@ def _hide(text: str) -> str:
 
 
 class McpToolClient:
-    def __init__(self, app, base_url: str, token: str, allowed: tuple[str, ...] = GENIE_TOOLS):
+    def __init__(self, app, token: str, allowed: tuple[str, ...] = GENIE_TOOLS):
         self.allowed = allowed
-        self.http = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=base_url, timeout=30,
+        self.http = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=f"http://{INTERNAL_HOST}",
+                                      timeout=30,
                                       headers={"Authorization": f"Bearer {token}",
                                                "Accept": "application/json, text/event-stream"})
         self._id = 0

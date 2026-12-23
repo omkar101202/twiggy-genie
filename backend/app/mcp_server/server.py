@@ -3,7 +3,8 @@
 - Official Python SDK (mcp 2.4.0), stateless Streamable HTTP with JSON responses: one request in,
   one answer out, nothing kept between requests, so any copy of the app on Vercel can answer.
 - Exactly the eight tools in tools.py.
-- Host header checked against MCP_ALLOWED_HOSTS (DNS rebinding protection).
+- Host header checked against MCP_ALLOWED_HOSTS (DNS rebinding protection), plus Genie's fixed
+  in-process address (genie/mcp_client.INTERNAL_HOST), so Genie works on any site address.
 - Protocol errors only for broken input (bad arguments, unknown tool) and a missing token (auth.py).
   Refusals from the rules are normal tool results marked isError (results.py). An unexpected crash is
   a plain INTERNAL_ERROR result: no exception text, SQL or stack trace ever reaches the client.
@@ -20,6 +21,7 @@ from mcp_types import INVALID_PARAMS
 from pydantic import ValidationError
 
 from app.core.settings import get_settings
+from app.genie.mcp_client import INTERNAL_HOST
 from app.mcp_server import results, tools
 from app.mcp_server.auth import RequireToken
 
@@ -67,7 +69,9 @@ def build(app: FastAPI) -> tuple[RequireToken, StreamableHTTPSessionManager]:
     hosts = get_settings().allowed_hosts
     security = TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
-        allowed_hosts=hosts,
+        # Genie's in-process address is always accepted; outside clients need a host in MCP_ALLOWED_HOSTS.
+        # The bearer token is checked either way.
+        allowed_hosts=[*hosts, INTERNAL_HOST],
         allowed_origins=[f"{scheme}://{h}" for h in hosts for scheme in ("http", "https")],
     )
     mcp.streamable_http_app(stateless_http=True, json_response=True, transport_security=security)

@@ -67,6 +67,6 @@ async def send(body: ChatIn, request: Request, user: User = Depends(cookie_or_to
                else chat.ANSWER_TEXT[answer[0]] if answer else chat.check_message(body.message))
     start = await run_in_db(app, lambda db: chat.start_turn(db, user_id, message, body.new_conversation, confirm,
                                                             reorder, answer, body.voice_auto))
-    return StreamingResponse(stream_turn(app, str(request.base_url), llm, start, start.message),
+    return StreamingResponse(stream_turn(app, llm, start, start.message),
                              media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

@@ -46,13 +46,13 @@ async def _events(app, llm, tools: McpToolClient, start: chat.TurnStart, message
         yield e
 
 
-async def stream_turn(app, base_url: str, llm, start: chat.TurnStart, message: str) -> AsyncIterator[str]:
+async def stream_turn(app, llm, start: chat.TurnStart, message: str) -> AsyncIterator[str]:
     started = time.perf_counter()
     yield sse("start", {"conversation_id": str(start.conversation_id)})
     turn, key, tools, failure = Turn(), None, None, None
     try:
         key = await run_in_db(app, lambda db: tokens.create_internal(db, start.user_id))
-        tools = McpToolClient(app, base_url, key["token"])
+        tools = McpToolClient(app, key["token"])
         async for event, data in _events(app, llm, tools, start, message, turn):
             yield sse(event, data)
     except LLMUnavailable as e:
