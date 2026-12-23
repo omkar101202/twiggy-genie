@@ -5,6 +5,7 @@ import Loading from "../../components/ui/Loading.jsx";
 import CartPanel from "./CartPanel.jsx";
 import ChatInput from "./ChatInput.jsx";
 import MessageList from "./MessageList.jsx";
+import { reorderText } from "./OrderAgainChips.jsx";
 import { useChat } from "./useChat.js";
 import { useDeveloperView } from "./useDeveloperView.js";
 
@@ -44,6 +45,7 @@ export default function ChatPage() {
               pending={chat.pending}
               busy={chat.sending}
               onPick={send}
+              onReorder={(dish) => send(reorderText(dish), { reorderDish: dish.id })}
               onConfirm={(id) => send("Confirm", { confirmPreview: id })}
               onEdit={() => setEditing((n) => n + 1)}
               developerView={developerView}

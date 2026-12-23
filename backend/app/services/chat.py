@@ -41,7 +41,7 @@ from app.db.models import Conversation, Message
 from app.guardrails import requests as request_rules
 from app.guardrails.replies import Instructions, sentences
 from app.services import cart as carts
-from app.services import catalogue, consent, profiles
+from app.services import catalogue, consent, profiles, suggestions
 
 MAX_MESSAGE_CHARS = 1000
 MAX_CARDS = 6
@@ -74,6 +74,8 @@ NOTES = {
                                "cart is unchanged."),
     "add_not_a_yes": ("You offered an alternative dish, but this message isn't a clear yes, so it wasn't added. "
                       "If they agreed in other words, add it now."),
+    "repeat_not_a_yes": ("The app asked whether to add the rest of the user's last order, but this message isn't a "
+                         "clear yes, so nothing was added. Ask again if needed; never add only part of it silently."),
 }
 
 
@@ -89,6 +91,9 @@ class TurnStart:
     note: str | None = None  # for the model, when the message relates to a pending question
     asked_words: list[str] = field(default_factory=list)  # the dish this message names, if any
     stated_amounts: set[int] = field(default_factory=set)  # numbers the user wrote in this conversation
+    message: str = ""  # the user's message as saved and shown (a chip's text is written here, not sent)
+    past_orders: str = "none"  # the last orders that weren't cancelled, as data for the model
+    past_dishes: set[str] = field(default_factory=set)  # their dish ids, which Genie may name
 
 
 def check_message(message) -> str:
@@ -163,23 +168,37 @@ def decide(pending: dict | None, message: str, confirm_preview: int | None) -> t
     if pending is None:
         return None, NOTES["yes_without_pending"] if answer == consent.YES else None
     if answer == consent.YES:
-        return {"order": "place", "cancel": "cancel", "replace_cart": "replace", "add": "add"}[pending["kind"]], None
+        return {"order": "place", "cancel": "cancel", "replace_cart": "replace", "add": "add",
+                "repeat": "repeat"}[pending["kind"]], None
     if answer == consent.NO:
         return "declined", None
     return None, NOTES[f"{pending['kind']}_not_a_yes"]
 
 
-def start_turn(db: Db, user_id: UUID, message: str, start_new: bool = False,
-               confirm_preview: int | None = None) -> TurnStart:
+def start_turn(db: Db, user_id: UUID, message: str | None, start_new: bool = False,
+               confirm_preview: int | None = None, reorder_dish: str | None = None) -> TurnStart:
     """Checks everything before anything runs. Raises AppError; nothing is spent on a refusal.
-    Takes the pending question off the conversation: only this message can answer it."""
+    Takes the pending question off the conversation: only this message can answer it.
+
+    reorder_dish: an "Order again" chip. The dish must be in the user's orders that weren't cancelled;
+    the message shown is written here ("Order Masala Dosa from Dosa Darbar 58 again"), without the id.
+    "Same as last time" and the like (guardrails/requests.py) are handled by code, not the model."""
     profile = profiles.get_profile(db, user_id)
+    chip = suggestions.reorder_dish(db, user_id, reorder_dish) if reorder_dish is not None else None
+    if chip:
+        message = f"Order {chip['name']} from {chip['restaurant']} again"
     _limit(db, user_id)
     conv = None if start_new else _latest(db, user_id, lock=True)
     if conv is None:
         conv = new_conversation(db, user_id)
     pending, conv.pending = conv.pending, None
-    action, note = decide(pending, message, confirm_preview)
+    if chip:
+        action, note, pending = "reorder", None, {"kind": "reorder", **chip}
+    else:
+        action, note = decide(pending, message, confirm_preview)
+        if action is None and confirm_preview is None and request_rules.asks_for_repeat(message):
+            action, note = "repeat_last", None
+            pending = {"kind": "repeat_last", "plan": suggestions.repeat_plan(db, user_id)}
     rows = db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.role.in_(("user", "assistant")))
                       .order_by(Message.id.desc()).limit(HISTORY_MESSAGES - 1)).all()
     history = [{"role": m.role, "content": m.content} for m in reversed(rows)]
@@ -188,7 +207,10 @@ def start_turn(db: Db, user_id: UUID, message: str, start_new: bool = False,
                      action=action, pending=pending if action else None, note=note,
                      asked_words=[] if action else request_rules.asked_dish_words(
                          message, catalogue.dish_vocabulary(db)),
-                     stated_amounts=request_rules.stated_amounts([*said, message]))
+                     stated_amounts=request_rules.stated_amounts([*said, message]),
+                     message=message,
+                     past_orders="none" if action else suggestions.context_text(db, user_id),
+                     past_dishes=set() if action else suggestions.past_dish_ids(db, user_id))
 
 
 def dish_ids_in(reply: str) -> list[str]:
@@ -215,7 +237,7 @@ def clarifying(reply: str) -> tuple[str, bool]:
 def made_up_dishes(start: TurnStart, reply: str, seen: set[str]) -> list[str]:
     """Dish ids in Genie's reply that it never got from a tool: not returned in this turn, not in the cart,
     and not in the conversation it was shown. Genie may only name dishes the data gave it."""
-    known = set(seen) | {i["dish_id"] for i in start.cart["items"]}
+    known = set(seen) | {i["dish_id"] for i in start.cart["items"]} | start.past_dishes
     for m in start.history:
         known.update(DISH_ID_IN_TEXT.findall(m.get("content") or ""))
     return [d for d in dict.fromkeys(DISH_ID_IN_TEXT.findall(reply)) if d not in known]

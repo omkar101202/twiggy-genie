@@ -37,6 +37,7 @@ export function useChat() {
 
   // Returns true when the message went through; false gives the text back to the input box.
   // options.confirmPreview: Confirm on that preview card (the server checks it is still the current one).
+  // options.reorderDish: an "Order again" chip; `text` is only the local bubble until the saved one arrives.
   const send = useCallback(
     async (text, options = {}) => {
       if (sendingRef.current) return false;

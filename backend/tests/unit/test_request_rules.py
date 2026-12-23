@@ -91,3 +91,25 @@ def test_the_words_taken_out_are_reported():
 def test_a_search_word_never_widens_the_filters():
     for text in ("non veg", "nonveg", "eggetarian food", "not veg"):
         assert search_words(text).veg_only is False and search_words(text).allergens == []
+
+
+# --- "same as last time": repeat the latest order that wasn't cancelled ------------------------------
+
+from app.guardrails.requests import asks_for_repeat  # noqa: E402
+
+
+@pytest.mark.parametrize("message", [
+    "same as last time", "Same as last time please", "the usual", "my usual", "get me my usual",
+    "repeat my last order", "repeat the previous order", "order my last order again", "reorder my last order",
+    "last order again", "the same again", "same thing again", "what I had last time", "same as before",
+])
+def test_asking_to_repeat_the_last_order(message):
+    assert asks_for_repeat(message)
+
+
+@pytest.mark.parametrize("message", [
+    "track my last order", "where is my last order?", "cancel my last order", "status of my last order",
+    "order dinner", "order a masala dosa again", "make it two", "", None,
+])
+def test_other_messages_are_not_a_repeat(message):
+    assert not asks_for_repeat(message)

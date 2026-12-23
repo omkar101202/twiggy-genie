@@ -6,6 +6,12 @@
 - outdated: Confirm on a card that isn't the current preview -> nothing is placed; a new preview is shown.
 - cancel / replace: a clear yes -> cancel_order / add_to_cart with replace_cart, as asked.
 - declined: a clear no -> nothing happens.
+- reorder:  an "Order again" chip -> add_to_cart of that dish (one).
+- repeat_last: "same as last time" -> the latest order that wasn't cancelled. If every dish can be ordered,
+            they are added and the bill is shown (today's prices); otherwise nothing is added, the reply says
+            which dishes can't be ordered and why, and asks before adding the rest.
+- repeat:   a clear yes to "add the rest" -> those dishes are added and the bill is shown.
+A cart from another restaurant is never replaced without a yes.
 
 Replies are fixed sentences built from the tools' structured results. All calls go through /mcp, and each
 step is streamed as it happens. Confirmation ids never appear in the trace, the reply or the events.
@@ -28,6 +34,7 @@ DECLINED = {
     "cancel": "Okay, I won't cancel it. Your order carries on as before.",
     "replace_cart": "Okay, I'll keep your current cart as it is.",
     "add": "Okay, I won't add it. Tell me what you'd like instead.",
+    "repeat": "Okay, I won't add anything. Tell me what you'd like instead.",
 }
 
 Events = AsyncIterator[tuple[str, dict]]
@@ -131,13 +138,105 @@ async def _replace(steps: _Steps, pending: dict, replace_cart: bool = True) -> E
         yield steps.say(f"I couldn't change the cart: {out.message} Your cart is unchanged.")
 
 
+def _price_notes(items: list[dict], cart_items: list[dict]) -> str:
+    """ "Masala Dosa is ₹120 now (₹110 last time)." for each dish whose price changed. Bills always use
+    today's prices; this only says so."""
+    now = {i["dish_id"]: i["price"] for i in cart_items}
+    changed = [f"{i['name']} is ₹{now[i['dish_id']]} now (₹{i['paid']} last time)"
+               for i in items if i.get("paid") is not None and i["dish_id"] in now and now[i["dish_id"]] != i["paid"]]
+    return (" " + "; ".join(changed) + ".") if changed else ""
+
+
+def _list(items: list[dict]) -> str:
+    return ", ".join(f"{i['quantity']} x {i['name']}" for i in items)
+
+
+async def _reorder(steps: _Steps, pending: dict) -> Events:
+    """An "Order again" chip: add that dish (one), like any add. Another restaurant's cart still asks first."""
+    args = {"dish_id": pending["dish_id"], "quantity": 1, "mode": "add", "replace_cart": False}
+    async for e in steps.run("add_to_cart", args, {"dish_id": pending["dish_id"], "quantity": 1},
+                             "Added from your past orders"):
+        yield e
+    out = steps.last
+    if out.ok:
+        item = next(i for i in out.data["items"] if i["dish_id"] == pending["dish_id"])
+        note = _price_notes([pending], out.data["items"])
+        yield steps.say(f"Added {item['name']} from {out.data['restaurant']['name']} to your cart.{note} "
+                        f"Total ₹{out.data['total']}. Say \"order it\" when you're ready.")
+    elif out.code == "RESTAURANT_CONFLICT":
+        steps.turn.pending = {"kind": "replace_cart", "dish_id": pending["dish_id"], "quantity": 1, "mode": "add",
+                              "exclude_allergens": []}
+        yield steps.say("Your cart has dishes from another restaurant. Should I empty it and start a new cart "
+                        "with this dish?")
+    else:
+        yield steps.say(f"I couldn't add it: {out.message} Your cart is unchanged.")
+
+
+async def _add_items(steps: _Steps, pending: dict, replace_cart: bool) -> Events:
+    """Adds every dish of an order to repeat (quantities as ordered), then shows the bill at today's prices.
+    Another restaurant's cart: nothing is added, and the user is asked whether to replace it. If a dish
+    fails midway, the reply says exactly what was and wasn't added."""
+    items, where = pending["items"], pending["restaurant"]["name"]
+    label = "Replaced your cart after your confirmation" if replace_cart else "Added from your last order"
+    added = []
+    for n, it in enumerate(items):
+        args = {"dish_id": it["dish_id"], "quantity": it["quantity"], "mode": "set",
+                "replace_cart": replace_cart and n == 0}
+        async for e in steps.run("add_to_cart", args, {k: v for k, v in args.items() if v is not False}, label):
+            yield e
+        out = steps.last
+        if out.ok:
+            added.append(it)
+            continue
+        if out.code == "RESTAURANT_CONFLICT" and not added:
+            steps.turn.pending = {**pending, "kind": "replace_cart"}
+            yield steps.say(f"Your cart has dishes from another restaurant. Should I empty it and start a new "
+                            f"cart with your last order from {where}?")
+            return
+        did = f" I added {_list(added)}." if added else " Nothing was added."
+        yield steps.say(f"I couldn't add {it['name']}: {out.message}{did} Tell me how you'd like to go on.")
+        return
+    lead = f"Added your last order from {where}: {_list(added)}.{_price_notes(added, steps.last.data['items'])}"
+    async for e in _new_preview(steps, lead):
+        yield e
+
+
+async def _repeat_last(steps: _Steps, pending: dict) -> Events:
+    """ "Same as last time": the latest order that wasn't cancelled. All dishes orderable: add them and show
+    the bill. Some not: add nothing, say which and why, and ask before adding the rest."""
+    plan = pending.get("plan")
+    if not plan:
+        yield steps.say("[ASK] You don't have a past order to repeat yet. What would you like to eat?")
+        return
+    ok = [i for i in plan["items"] if i["ok"]]
+    blocked = [i for i in plan["items"] if not i["ok"]]
+    where = plan["restaurant"]["name"]
+    if not blocked:
+        async for e in _add_items(steps, {"items": ok, "restaurant": plan["restaurant"]}, replace_cart=False):
+            yield e
+        return
+    why = "; ".join(f"{i['name']} ({i['reason']})" for i in blocked)
+    if not ok:
+        yield steps.say(f"[ASK] None of the dishes from your last order at {where} can be ordered now: {why}. "
+                        "What would you like instead?")
+        return
+    steps.turn.pending = {"kind": "repeat", "items": ok, "restaurant": plan["restaurant"]}
+    yield steps.say(f"From your last order at {where}, these can't be ordered now: {why}. "
+                    f"Should I add the rest: {_list(ok)}?")
+
+
 async def run_action(action: str, pending: dict | None, tools: McpToolClient, turn: Turn) -> Events:
     steps = _Steps(tools, turn)
     if action == "declined":
         yield steps.say(DECLINED[pending["kind"]])
         return
+    several = bool(pending and pending.get("items"))
     flow = {"place": lambda: _place(steps, pending), "outdated": lambda: _new_preview(steps, OUTDATED),
-            "cancel": lambda: _cancel(steps, pending), "replace": lambda: _replace(steps, pending),
-            "add": lambda: _replace(steps, pending, replace_cart=False)}[action]
+            "cancel": lambda: _cancel(steps, pending),
+            "replace": lambda: _add_items(steps, pending, True) if several else _replace(steps, pending),
+            "add": lambda: _replace(steps, pending, replace_cart=False),
+            "reorder": lambda: _reorder(steps, pending),
+            "repeat_last": lambda: _repeat_last(steps, pending),
+            "repeat": lambda: _add_items(steps, pending, False)}[action]
     async for e in flow():
         yield e

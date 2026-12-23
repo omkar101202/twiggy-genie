@@ -134,6 +134,21 @@ def search_words(text: str | None) -> SearchWords:
     return out
 
 
+REPEAT = re.compile(
+    r"\b(same as (last time|before|last order)|(the )?same (thing |order )?again|(my|the) usual"
+    r"|repeat (my |the )?(last |previous )?order|(re-?order|order) (my |the )?(last|previous) order( again)?"
+    r"|(my |the )?(last|previous) order again|what i (had|ordered|got) last time)\b")
+
+
+def asks_for_repeat(message: str) -> bool:
+    """"Same as last time", "my usual", "repeat my last order": repeat the latest order that wasn't
+    cancelled. Asking about the last order ("track my last order", "cancel my last order") doesn't count."""
+    text = re.sub(r"\s+", " ", (message or "").lower()).strip()
+    if re.search(r"\b(track|where|cancel|status|stop)\b", text):
+        return False
+    return bool(REPEAT.search(text))
+
+
 def stated_amounts(messages) -> set[int]:
     """Whole numbers the user wrote in their messages: "under 300", "₹2,000", "2000rs"."""
     out = set()

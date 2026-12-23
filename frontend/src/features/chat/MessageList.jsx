@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import MessageBubble from "./MessageBubble.jsx";
+import OrderAgainChips from "./OrderAgainChips.jsx";
 
 const IDEAS = ["Something spicy under ₹300", "Show me paneer dishes", "What's in my cart?", "Track my last order"];
 
-function Welcome({ onPick }) {
+function Welcome({ onPick, onReorder }) {
   return (
     <div className="flex h-full flex-col items-center justify-center text-center">
       <div className="text-5xl">🧞</div>
@@ -20,6 +21,7 @@ function Welcome({ onPick }) {
           </button>
         ))}
       </div>
+      <OrderAgainChips onReorder={onReorder} />
     </div>
   );
 }
@@ -32,13 +34,15 @@ function liveOrderKeys(messages) {
 }
 
 // The scrolling list of messages; keeps the newest in view.
-export default function MessageList({ messages, pending, onPick, onConfirm, onEdit, busy, developerView = false }) {
+export default function MessageList({
+  messages, pending, onPick, onReorder, onConfirm, onEdit, busy, developerView = false,
+}) {
   const end = useRef(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
-  if (!messages.length) return <Welcome onPick={onPick} />;
+  if (!messages.length) return <Welcome onPick={onPick} onReorder={onReorder} />;
   const live = liveOrderKeys(messages);
   return (
     <div className="space-y-4">

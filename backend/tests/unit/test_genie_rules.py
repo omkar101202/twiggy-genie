@@ -131,3 +131,13 @@ def test_the_dish_ids_a_tool_returned_are_collected_from_any_depth():
             "items": [{"dish_id": "D0003"}], "note": "D0009 in text is not a result", "error": {"code": "X"}}
     assert dish_ids_returned(data) == {"D0001", "D0002", "D0003"}
     assert dish_ids_returned({}) == set() and dish_ids_returned(None) == set()
+
+
+def test_past_orders_are_part_of_the_context_marked_as_data():
+    from app.genie import prompt
+    profile = {"city": "Mumbai", "diet": "veg", "allergens": [], "budget": None}
+    cart = {"items": [], "extra_allergens": []}
+    past = "22 Dec, Dosa Darbar 58 (R058): 1 x Masala Dosa (D0101, can order)"
+    content = prompt.system_message(profile, cart, None, past)["content"]
+    assert content.index(prompt.CONTEXT_PREFIX) < content.index("Past orders (newest first): " + past)
+    assert "Past orders (newest first): none." in prompt.context_text(profile, cart)

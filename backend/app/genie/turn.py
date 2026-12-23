@@ -35,7 +35,7 @@ async def _events(app, llm, tools: McpToolClient, start: chat.TurnStart, message
             yield e
         return
     specs = await tools.function_specs()
-    messages = [prompt.system_message(start.profile, start.cart, start.note),
+    messages = [prompt.system_message(start.profile, start.cart, start.note, start.past_orders),
                 *start.history, {"role": "user", "content": message}]
 
     async def dish_name(dish_id: str):

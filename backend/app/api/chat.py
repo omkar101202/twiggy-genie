@@ -23,6 +23,7 @@ class ChatIn(BaseModel):
     message: StrictStr | None = None
     new_conversation: StrictBool = False
     confirm_preview: StrictInt | None = None  # the reply id of the preview card whose Confirm was pressed
+    reorder_dish: StrictStr | None = None  # an "Order again" chip's dish id; the shown text is written by the server
 
 
 def get_llm() -> GeminiClient:
@@ -41,15 +42,18 @@ def latest(user: User = Depends(cookie_or_token_user), db=DbDep):
 
 @router.post("")
 async def send(body: ChatIn, request: Request, user: User = Depends(cookie_or_token_user), llm=Depends(get_llm)):
-    app, user_id, confirm = request.app, user.id, body.confirm_preview
-    if body.message is None and confirm is None:
+    app, user_id, confirm, reorder = request.app, user.id, body.confirm_preview, body.reorder_dish
+    if body.message is None and confirm is None and reorder is None:
         if not body.new_conversation:
             chat.check_message(None)  # EMPTY_MESSAGE
         conv = await run_in_db(app, lambda db: chat.new_conversation(db, user_id))
         return {"conversation_id": str(conv.id), "messages": [], "pending": None}
-    # Confirm on a card is saved as "Confirm", whatever text came with it: only the card id decides.
-    message = chat.CONFIRM_TEXT if confirm is not None else chat.check_message(body.message)
-    start = await run_in_db(app, lambda db: chat.start_turn(db, user_id, message, body.new_conversation, confirm))
-    return StreamingResponse(stream_turn(app, str(request.base_url), llm, start, message),
+    # Confirm on a card is saved as "Confirm", and a chip's text is written by the server, whatever text
+    # came with them: only the card id or the dish id decides.
+    message = (chat.CONFIRM_TEXT if confirm is not None else None if reorder is not None
+               else chat.check_message(body.message))
+    start = await run_in_db(app, lambda db: chat.start_turn(db, user_id, message, body.new_conversation, confirm,
+                                                            reorder))
+    return StreamingResponse(stream_turn(app, str(request.base_url), llm, start, start.message),
                              media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
