@@ -65,6 +65,14 @@ MAX_TOOL_RESULT_CHARS = 4000
 NOTE_PREFIX = "NOTE FROM THE APP about the user's latest message:\n"
 
 
+def private_text() -> str:
+    """What Genie must never repeat: the rules, without the example reply (which it may say in its own words)."""
+    return SYSTEM_PROMPT.split("\nExample\n", 1)[0]
+
+
+DATA_MARKERS = ("TOOL RESULT (", "CONTEXT (data", "NOTE FROM THE APP")
+
+
 def system_message(profile: dict, cart: dict, note: str | None = None) -> dict:
     """The one system message: the prompt, then the user's profile and cart as data, then the app's note
     about a pending question, if any. Only one, because Gemini's OpenAI-compatible endpoint keeps just the

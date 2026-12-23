@@ -108,6 +108,7 @@ def _turn_record(sent, confirm_preview, pending_before, events, error, ms) -> di
             "dishes": msg.get("dishes", []), "preview": msg.get("preview"), "order": msg.get("order"),
             "asked_clarifying_question": bool(msg.get("asked_clarifying_question")), "usage": msg.get("usage"),
             "replaced_made_up_dishes": msg.get("made_up_dishes", []),
+            "removed_repeated_instructions": bool(msg.get("repeated_instructions")),
             "ms": ms, "error": error or (failed or {}).get("error")}
 
 

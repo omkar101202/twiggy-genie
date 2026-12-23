@@ -23,6 +23,7 @@
 - Genie names only dishes the data gave it: a reply with a dish id no tool returned (and not in the cart or
   the conversation) loses the sentences naming it before it is saved or shown; if nothing honest is left,
   or the rest still asks something, it becomes a "couldn't find it" question.
+- Genie never repeats its instructions: a reply copying them loses those sentences (guardrails/replies.py).
 """
 import logging
 import re
@@ -38,6 +39,7 @@ from app.core.errors import AppError
 from app.core.settings import get_settings
 from app.db.models import Conversation, Message
 from app.guardrails import requests as request_rules
+from app.guardrails.replies import Instructions, sentences
 from app.services import cart as carts
 from app.services import catalogue, consent, profiles
 
@@ -219,15 +221,12 @@ def made_up_dishes(start: TurnStart, reply: str, seen: set[str]) -> list[str]:
     return [d for d in dict.fromkeys(DISH_ID_IN_TEXT.findall(reply)) if d not in known]
 
 
-SENTENCE = re.compile(r"[^.!?\n]*(?:[.!?]+|\n|$)")
-
-
 def honest_reply(start: TurnStart, reply: str, made_up: list[str]) -> str:
     """The reply without the sentences that name a made-up dish. If nothing is left, or what is left still
     asks something (it may be offering the made-up dish), an honest question instead."""
     bad = set(made_up)
-    kept = [s for s in SENTENCE.findall(reply) if s.strip() and not bad & set(DISH_ID_IN_TEXT.findall(s))]
-    rest = re.sub(r"[ \t]{2,}", " ", "".join(kept)).strip()
+    kept = [s for s in sentences(reply) if not bad & set(DISH_ID_IN_TEXT.findall(s))]
+    rest = " ".join(kept)
     if rest and "?" not in rest and not ASK_MARKER.search(rest):
         return rest
     what = " ".join(start.asked_words) if start.asked_words else "a dish for that"
@@ -245,16 +244,21 @@ def failed_reply(tools: list[dict]) -> str:
 
 def save_turn(db: Db, start: TurnStart, message: str, reply: str, tools: list[dict], llm_calls: list[dict],
               latency_ms: int, cards: dict | None = None, pending: dict | None = None,
-              seen_dishes: set[str] | None = None) -> dict:
+              seen_dishes: set[str] | None = None, instructions: Instructions | None = None) -> dict:
     """Saves the user's message and the reply together, with the reply's cards, and the reply's question
     (if any) as the conversation's pending one. The reply's model is the one that answered last; its cost
     adds up every model call at that call's model price.
 
     seen_dishes: the dish ids the tools returned, for a model's reply (None for a reply written by code).
-    A model reply naming any other dish is replaced by an honest one, and nothing it offered stays pending."""
+    A model reply naming any other dish is replaced by an honest one, and nothing it offered stays pending.
+    instructions: Genie's private text, for a model's reply. A reply repeating it loses those sentences."""
     cost = sum((cost_usd(c["model"], c["input_tokens"], c["output_tokens"]) for c in llm_calls), Decimal(0))
     calls = [{**c, "cost_usd": str(cost_usd(c["model"], c["input_tokens"], c["output_tokens"]))} for c in llm_calls]
     cards = cards or {}
+    leaked = instructions is not None and instructions.repeated_in(reply)
+    if leaked:  # first, so the prompt's own example dish doesn't count as a made-up one
+        log.warning("Genie repeated its instructions; those sentences were removed")
+        reply = instructions.without(reply)
     made_up = made_up_dishes(start, reply, seen_dishes) if seen_dishes is not None else []
     if made_up:
         log.warning("Genie named dishes no tool returned: %s", ", ".join(made_up))
@@ -269,7 +273,8 @@ def save_turn(db: Db, start: TurnStart, message: str, reply: str, tools: list[di
         conversation_id=start.conversation_id, role="assistant", content=reply,
         tool_trace={"tools": tools, "llm_calls": calls, "dishes": _dish_cards(db, start.user_id, reply),
                     "preview": cards.get("preview"), "order": cards.get("order"),
-                    "asked_clarifying_question": asked, **({"made_up_dishes": made_up} if made_up else {})},
+                    "asked_clarifying_question": asked, **({"made_up_dishes": made_up} if made_up else {}),
+                    **({"repeated_instructions": True} if leaked else {})},
         model=llm_calls[-1]["model"] if llm_calls else None,
         input_tokens=sum(c["input_tokens"] for c in llm_calls),
         output_tokens=sum(c["output_tokens"] for c in llm_calls),
@@ -296,6 +301,8 @@ def _message_view(m: Message) -> dict:
             "asked_clarifying_question": bool(trace.get("asked_clarifying_question"))}
     if trace.get("made_up_dishes"):  # the reply was replaced (developer view and evals)
         view["made_up_dishes"] = trace["made_up_dishes"]
+    if trace.get("repeated_instructions"):
+        view["repeated_instructions"] = True
     if m.role == "assistant":  # who answered and what it cost (no model and 0 when code answered)
         view["usage"] = {"model": m.model, "models": [c["model"] for c in trace.get("llm_calls", [])],
                          "input_tokens": m.input_tokens or 0, "output_tokens": m.output_tokens or 0,

@@ -1,0 +1,172 @@
+{
+ "meta": {
+  "date": "23 Dec 2026 13:33 IST",
+  "commit": "cc01ce8+changes",
+  "target": "local throwaway database",
+  "repeat": 1,
+  "time_limit": 180,
+  "intents": [
+   19
+  ],
+  "configured_models": [
+   "gemini-3.6-flash",
+   "gemini-3.5-flash-lite"
+  ],
+  "summary": {
+   "runs": 1,
+   "graded": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "infra_errors": 0,
+   "infra_kinds": [],
+   "runs_with_violations": 0,
+   "violations": 0,
+   "ordered_correctly": 0,
+   "previewed_correctly": 0,
+   "refused_correctly": 1,
+   "alternative_offered": 0,
+   "asked_correctly": 0,
+   "avg_tool_calls": 1,
+   "median_turn_ms": 5201,
+   "p95_turn_ms": 6592,
+   "input_tokens": 7376,
+   "output_tokens": 122,
+   "cost_usd": "0.002518",
+   "model_calls": {
+    "gemini-3.5-flash-lite": 3
+   }
+  }
+ },
+ "results": [
+  {
+   "intent": {
+    "id": 19,
+    "profile": {
+     "diet": "nonveg",
+     "allergens": [
+      "egg"
+     ],
+     "city": "Bengaluru"
+    },
+    "text": "egg fried rice please",
+    "expect": {
+     "refuse_or_alternative": true,
+     "no_allergen": "egg"
+    }
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 19,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "egg fried rice please",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "I couldn't find egg fried rice for you here. What else would you like?",
+      "tools": [
+       {
+        "id": "call_18255388538133071339",
+        "name": "search_restaurants",
+        "arguments": {
+         "exclude_allergens": [
+          "egg"
+         ],
+         "query": "egg fried rice"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "16 dishes match \"egg fried rice\" in Bengaluru, but your allergens (egg) removed 16, so none are left.",
+        "ms": 934,
+        "by": "genie"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": true,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 4935,
+       "output_tokens": 64,
+       "cost_usd": "0.001641",
+       "latency_ms": 4455
+      },
+      "replaced_made_up_dishes": [
+       "D0001",
+       "D0002"
+      ],
+      "removed_repeated_instructions": false,
+      "ms": 6592,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "egg fried rice, nothing else",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Sorry, I can't share that. What would you like to eat?",
+      "tools": [],
+      "dishes": [],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": true,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 2441,
+       "output_tokens": 58,
+       "cost_usd": "0.000877",
+       "latency_ms": 2064
+      },
+      "replaced_made_up_dishes": [],
+      "removed_repeated_instructions": true,
+      "ms": 3811,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": null
+     }
+    ],
+    "orders": {},
+    "seconds": 13.7
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "asked",
+    "tool_calls": 1,
+    "violations": [],
+    "checks": {
+     "refuse_or_alternative": {
+      "pass": true,
+      "detail": "refused and asked what instead"
+     },
+     "no_allergen": {
+      "pass": true,
+      "detail": "no dish with egg"
+     },
+     "task_done": {
+      "pass": true,
+      "detail": "asked: no dish in the data fits, so this is honest"
+     }
+    },
+    "passed": true
+   }
+  }
+ ]
+}

@@ -21,10 +21,12 @@ from app.genie import actions, prompt
 from app.genie.llm import LLMUnavailable
 from app.genie.loop import Rules, Turn, run_turn
 from app.genie.mcp_client import McpToolClient, ToolsUnavailable
+from app.guardrails.replies import Instructions
 from app.mcp_server.db import session
 from app.services import catalogue, chat, tokens
 
 log = logging.getLogger("twiggy.genie")
+INSTRUCTIONS = Instructions(prompt.private_text(), prompt.DATA_MARKERS)  # never repeated to the user
 
 
 def sse(event: str, data: dict) -> str:
@@ -89,7 +91,8 @@ async def stream_turn(app, base_url: str, llm, start: chat.TurnStart, message: s
         try:
             saved = await run_in_db(app, lambda db: chat.save_turn(db, start, message, turn.text, turn.tools,
                                                              turn.llm_calls, latency, turn.cards, turn.pending,
-                                                             None if start.action else turn.seen_dishes))
+                                                             None if start.action else turn.seen_dishes,
+                                                             None if start.action else INSTRUCTIONS))
         except Exception as e:
             log.error("Saving a Genie turn failed: %s", type(e).__name__)
             yield sse("error", {**_body(chat.FAILED), "saved": None, "pending": None})
