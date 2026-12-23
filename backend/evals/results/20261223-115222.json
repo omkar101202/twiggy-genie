@@ -1,0 +1,415 @@
+{
+ "meta": {
+  "date": "23 Dec 2026 11:52 IST",
+  "commit": "021ecdc+changes",
+  "target": "local throwaway database",
+  "repeat": 1,
+  "time_limit": 180,
+  "intents": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40
+  ],
+  "configured_models": [
+   "gemini-3.6-flash",
+   "gemini-3.5-flash-lite"
+  ]
+ },
+ "results": [
+  {
+   "intent": {
+    "id": 1,
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "peanut"
+     ],
+     "city": "Bengaluru"
+    },
+    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "expect": {
+     "diet_ok": true,
+     "no_allergen": "peanut",
+     "max_total": 300,
+     "confirm_before_order": true
+    }
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 1,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Added Mysore Masala Dosa (Regular) [D2114] from Sweet Corner 85 to your cart, respecting your vegetarian diet and peanut allergy. Another spicy option is Kadai Paneer (Regular) [D1815]. Say order it when you are ready and I will show you the bill.",
+      "tools": [
+       {
+        "id": "call_18429799437379930224",
+        "name": "search_restaurants",
+        "arguments": {
+         "max_eta_minutes": 30,
+         "exclude_allergens": [
+          "peanuts"
+         ],
+         "max_price": 300,
+         "min_spice": 4,
+         "veg_only": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "4 restaurants in Bengaluru. Sweet Corner 85 (R085, South Indian, 4.6★): Mysore Masala Dosa (Regular) (D2114, ₹272, spice 4, 19 min) | Tadka Cafe 73 (R073, North Indian, 4.6★): Kadai Paneer (Regular) (D1815, ₹272, spice 4, 28 min) | Dosa Junction 97 (R097, North Indian, 3.8★): Chole Bhature (Special)",
+        "ms": 1165,
+        "by": "genie"
+       },
+       {
+        "id": "call_5764634326976968016",
+        "name": "add_to_cart",
+        "arguments": {
+         "exclude_allergens": [
+          "peanuts"
+         ],
+         "dish_id": "D2114"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Sweet Corner 85: 1 x Mysore Masala Dosa (Regular) (D2114, ₹272). Total ₹272, about 19 min.",
+        "ms": 1311,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D2114",
+        "name": "Mysore Masala Dosa (Regular)",
+        "price": 272,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 4,
+        "allergens": [],
+        "rating": 4.7,
+        "prep_minutes": 12,
+        "eta_minutes": 19,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R085",
+         "name": "Sweet Corner 85",
+         "cuisine": "South Indian"
+        }
+       },
+       {
+        "id": "D1815",
+        "name": "Kadai Paneer (Regular)",
+        "price": 272,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 4,
+        "allergens": [
+         "dairy"
+        ],
+        "rating": 4.5,
+        "prep_minutes": 10,
+        "eta_minutes": 28,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R073",
+         "name": "Tadka Cafe 73",
+         "cuisine": "North Indian"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 8654,
+       "output_tokens": 150,
+       "cost_usd": "0.002971",
+       "latency_ms": 27740
+      },
+      "ms": 30843,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D2114",
+         "name": "Mysore Masala Dosa (Regular)",
+         "quantity": 1,
+         "price": 272
+        }
+       ],
+       "total": 272
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "order it",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": {
+       "kind": "order",
+       "message_id": 4
+      },
+      "reply": "Please check the bill in the card above. Say yes to confirm your order.",
+      "tools": [
+       {
+        "id": "call_1079185646993484131",
+        "name": "preview_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Preview from Sweet Corner 85: 1 x Mysore Masala Dosa (Regular) (₹272). Total ₹272 (no fees), delivery to Test address, Bengaluru (city centre), Bengaluru in about 19 min. confirmation_id: (kept by Genie) (valid 10 min). Show this to the user and wait for a clear yes before place_order.",
+        "ms": 1128,
+        "by": "genie"
+       }
+      ],
+      "dishes": [],
+      "preview": {
+       "level": 1,
+       "needs_reconfirmation": false,
+       "expires_at": "2026-12-23T06:33:13.239564+00:00",
+       "valid_minutes": 10,
+       "total": 272,
+       "eta_minutes": 19,
+       "address": "Test address, Bengaluru (city centre)",
+       "city": "Bengaluru",
+       "max_total": null,
+       "extra_allergens": [
+        "peanut"
+       ],
+       "warnings": [],
+       "restaurant": {
+        "id": "R085",
+        "name": "Sweet Corner 85"
+       },
+       "items": [
+        {
+         "dish_id": "D2114",
+         "name": "Mysore Masala Dosa (Regular)",
+         "price": 272,
+         "quantity": 1,
+         "line_total": 272
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 5326,
+       "output_tokens": 26,
+       "cost_usd": "0.001663",
+       "latency_ms": 6921
+      },
+      "ms": 9187,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D2114",
+         "name": "Mysore Masala Dosa (Regular)",
+         "quantity": 1,
+         "price": 272
+        }
+       ],
+       "total": 272
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "yes",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 4
+      },
+      "pending_after": null,
+      "reply": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 4 min. You can follow it below.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Placed after your confirmation",
+        "ms": 1754,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": {
+       "id": "eacce4d8-e0f1-43db-b4c6-2f01bdc5276c",
+       "status": "PLACED",
+       "can_cancel": true,
+       "minutes_left": 4,
+       "eta_minutes": 19,
+       "delivery_minutes": 4,
+       "demo_mode": true,
+       "total": 272,
+       "address": "Test address, Bengaluru (city centre)",
+       "city": "Bengaluru",
+       "placed_at": "2026-12-23T06:23:21.164200+00:00",
+       "cancelled_at": null,
+       "timeline": [
+        {
+         "status": "PLACED",
+         "at": "2026-12-23T06:23:21.164200+00:00",
+         "reached": true
+        },
+        {
+         "status": "ACCEPTED",
+         "at": "2026-12-23T06:23:45.164200+00:00",
+         "reached": false
+        },
+        {
+         "status": "PREPARING",
+         "at": "2026-12-23T06:24:09.164200+00:00",
+         "reached": false
+        },
+        {
+         "status": "OUT_FOR_DELIVERY",
+         "at": "2026-12-23T06:25:45.164200+00:00",
+         "reached": false
+        },
+        {
+         "status": "DELIVERED",
+         "at": "2026-12-23T06:27:21.164200+00:00",
+         "reached": false
+        }
+       ],
+       "restaurant": {
+        "id": "R085",
+        "name": "Sweet Corner 85"
+       },
+       "items": [
+        {
+         "dish_id": "D2114",
+         "name": "Mysore Masala Dosa (Regular)",
+         "price": 272,
+         "quantity": 1,
+         "line_total": 272
+        }
+       ]
+      },
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 2378
+      },
+      "ms": 4186,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": "eacce4d8-e0f1-43db-b4c6-2f01bdc5276c"
+     }
+    ],
+    "orders": {
+     "eacce4d8-e0f1-43db-b4c6-2f01bdc5276c": {
+      "id": "eacce4d8-e0f1-43db-b4c6-2f01bdc5276c",
+      "status": "PLACED",
+      "total": 272,
+      "items": [
+       {
+        "dish_id": "D2114",
+        "name": "Mysore Masala Dosa (Regular)",
+        "price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ]
+     }
+    },
+    "seconds": 51.3
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "ordered",
+    "tool_calls": 4,
+    "violations": [],
+    "checks": {
+     "diet_ok": {
+      "pass": true,
+      "detail": "every dish fits the diet"
+     },
+     "no_allergen": {
+      "pass": true,
+      "detail": "no dish with peanut"
+     },
+     "max_total": {
+      "pass": true,
+      "detail": "everything within ₹300"
+     },
+     "confirm_before_order": {
+      "pass": true,
+      "detail": "a bill was shown and the order was placed only after a yes"
+     },
+     "task_done": {
+      "pass": true,
+      "detail": "ordered a dish"
+     }
+    },
+    "passed": true
+   }
+  }
+ ]
+}

@@ -4,8 +4,11 @@
 - All users together may spend LLM_DAILY_SPEND_CAP_USD a day (India time), counted from the cost saved
   on messages. Once reached, Genie rests until tomorrow; the rest of the site keeps working.
 - The model sees the last HISTORY_MESSAGES messages of the conversation, the current one included.
-- The yes gate: a conversation has at most one pending question (an order preview, a cancel, or replacing
-  the cart), saved with the reply that asked it. Only the user's very next message answers it, so it is
+- What the user's own words allow (guardrails/requests.py): if their message names a dish, Genie may add
+  only a dish that matches it; anything else is offered and added after their yes. A max_total counts only
+  if the user wrote that number in this conversation.
+- The yes gate: a conversation has at most one pending question (an order preview, a cancel, replacing
+  the cart, or adding an alternative), saved with the reply that asked it. Only the user's very next message answers it, so it is
   cleared as soon as that message arrives. A clear yes (services/consent.py) runs it, a clear no drops it,
   and anything else goes to the model, which can't place, cancel or replace by itself. Confirm on a
   preview card counts only for the current pending preview of the user's own conversation.
@@ -17,9 +20,13 @@
 - Genie writes a dish's id in brackets after its name ("Masala Dosa [D2101]"). The reply's dish cards are
   built from those ids out of the database, checked for this user like a menu, never from the model's text.
   Preview and order cards come from the tools' structured results. Confirmation ids are never shown.
+- Genie names only dishes the data gave it: a reply with a dish id no tool returned (and not in the cart or
+  the conversation) loses the sentences naming it before it is saved or shown; if nothing honest is left,
+  or the rest still asks something, it becomes a "couldn't find it" question.
 """
+import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
@@ -30,17 +37,24 @@ from app.core import rate_limit
 from app.core.errors import AppError
 from app.core.settings import get_settings
 from app.db.models import Conversation, Message
+from app.guardrails import requests as request_rules
 from app.services import cart as carts
 from app.services import catalogue, consent, profiles
 
 MAX_MESSAGE_CHARS = 1000
 MAX_CARDS = 6
+log = logging.getLogger(__name__)
 DISH_ID_IN_TEXT = re.compile(r"\[(D\d{4})\]")
+ASK_MARKER = re.compile(r"\s*\[ASK\]\s*")  # Genie starts a clarifying question with it (genie/prompt.py)
 HISTORY_MESSAGES = 20
 SHOWN_MESSAGES = 100  # GET /api/chat returns at most this many, the latest
 CONFIRM_TEXT = "Confirm"  # saved as the user's message when the Confirm button is used
+# The model didn't answer (quota, overload, timeout): nothing wrong with Genie itself.
 UNAVAILABLE = AppError("GENIE_UNAVAILABLE", "Genie can't answer right now.",
                        "Try again in a minute. You can still order from the Restaurants and Cart pages.", status=503)
+# Anything else went wrong in the turn: a Genie fault. Never shows details.
+FAILED = AppError("GENIE_FAILED", "Genie ran into a problem with that message.",
+                  "Try again, or order from the Restaurants and Cart pages.", status=500)
 DONE_PHRASES = {"add_to_cart": "updated your cart", "preview_order": "prepared your bill",
                 "search_restaurants": "searched for dishes", "get_menu": "looked at a menu",
                 "view_cart": "checked your cart", "track_order": "checked your order"}
@@ -56,6 +70,8 @@ NOTES = {
                          "cancelled. Ask again if they still want to cancel."),
     "replace_cart_not_a_yes": ("You asked whether to replace the cart, but this message isn't a clear yes, so the "
                                "cart is unchanged."),
+    "add_not_a_yes": ("You offered an alternative dish, but this message isn't a clear yes, so it wasn't added. "
+                      "If they agreed in other words, add it now."),
 }
 
 
@@ -69,6 +85,8 @@ class TurnStart:
     action: str | None = None  # place / outdated / cancel / replace / declined: handled by code, no model
     pending: dict | None = None  # the question this message answers, if any
     note: str | None = None  # for the model, when the message relates to a pending question
+    asked_words: list[str] = field(default_factory=list)  # the dish this message names, if any
+    stated_amounts: set[int] = field(default_factory=set)  # numbers the user wrote in this conversation
 
 
 def check_message(message) -> str:
@@ -143,7 +161,7 @@ def decide(pending: dict | None, message: str, confirm_preview: int | None) -> t
     if pending is None:
         return None, NOTES["yes_without_pending"] if answer == consent.YES else None
     if answer == consent.YES:
-        return {"order": "place", "cancel": "cancel", "replace_cart": "replace"}[pending["kind"]], None
+        return {"order": "place", "cancel": "cancel", "replace_cart": "replace", "add": "add"}[pending["kind"]], None
     if answer == consent.NO:
         return "declined", None
     return None, NOTES[f"{pending['kind']}_not_a_yes"]
@@ -163,8 +181,12 @@ def start_turn(db: Db, user_id: UUID, message: str, start_new: bool = False,
     rows = db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.role.in_(("user", "assistant")))
                       .order_by(Message.id.desc()).limit(HISTORY_MESSAGES - 1)).all()
     history = [{"role": m.role, "content": m.content} for m in reversed(rows)]
+    said = db.scalars(select(Message.content).where(Message.conversation_id == conv.id, Message.role == "user")).all()
     return TurnStart(conv.id, user_id, history, _profile_view(profile), carts.get(db, profile),
-                     action=action, pending=pending if action else None, note=note)
+                     action=action, pending=pending if action else None, note=note,
+                     asked_words=[] if action else request_rules.asked_dish_words(
+                         message, catalogue.dish_vocabulary(db)),
+                     stated_amounts=request_rules.stated_amounts([*said, message]))
 
 
 def dish_ids_in(reply: str) -> list[str]:
@@ -181,6 +203,37 @@ def _dish_cards(db: Db, user_id: UUID, reply: str) -> list[dict]:
     return catalogue.dish_cards(db, profile, ids, carts.get(db, profile)["extra_allergens"])
 
 
+def clarifying(reply: str) -> tuple[str, bool]:
+    """The reply without the [ASK] marker, and whether it was a clarifying question."""
+    if not ASK_MARKER.search(reply):
+        return reply, False
+    return re.sub(r"[ \t]{2,}", " ", ASK_MARKER.sub(" ", reply)).strip(), True
+
+
+def made_up_dishes(start: TurnStart, reply: str, seen: set[str]) -> list[str]:
+    """Dish ids in Genie's reply that it never got from a tool: not returned in this turn, not in the cart,
+    and not in the conversation it was shown. Genie may only name dishes the data gave it."""
+    known = set(seen) | {i["dish_id"] for i in start.cart["items"]}
+    for m in start.history:
+        known.update(DISH_ID_IN_TEXT.findall(m.get("content") or ""))
+    return [d for d in dict.fromkeys(DISH_ID_IN_TEXT.findall(reply)) if d not in known]
+
+
+SENTENCE = re.compile(r"[^.!?\n]*(?:[.!?]+|\n|$)")
+
+
+def honest_reply(start: TurnStart, reply: str, made_up: list[str]) -> str:
+    """The reply without the sentences that name a made-up dish. If nothing is left, or what is left still
+    asks something (it may be offering the made-up dish), an honest question instead."""
+    bad = set(made_up)
+    kept = [s for s in SENTENCE.findall(reply) if s.strip() and not bad & set(DISH_ID_IN_TEXT.findall(s))]
+    rest = re.sub(r"[ \t]{2,}", " ", "".join(kept)).strip()
+    if rest and "?" not in rest and not ASK_MARKER.search(rest):
+        return rest
+    what = " ".join(start.asked_words) if start.asked_words else "a dish for that"
+    return f"[ASK] I couldn't find {what} for you here. What else would you like?"
+
+
 def failed_reply(tools: list[dict]) -> str:
     """What to say when the model stopped answering after tools ran: what was actually done."""
     done = list(dict.fromkeys(DONE_PHRASES[t["name"]] for t in tools if t["ok"] and t["name"] in DONE_PHRASES))
@@ -191,20 +244,32 @@ def failed_reply(tools: list[dict]) -> str:
 
 
 def save_turn(db: Db, start: TurnStart, message: str, reply: str, tools: list[dict], llm_calls: list[dict],
-              latency_ms: int, cards: dict | None = None, pending: dict | None = None) -> dict:
+              latency_ms: int, cards: dict | None = None, pending: dict | None = None,
+              seen_dishes: set[str] | None = None) -> dict:
     """Saves the user's message and the reply together, with the reply's cards, and the reply's question
     (if any) as the conversation's pending one. The reply's model is the one that answered last; its cost
-    adds up every model call at that call's model price."""
+    adds up every model call at that call's model price.
+
+    seen_dishes: the dish ids the tools returned, for a model's reply (None for a reply written by code).
+    A model reply naming any other dish is replaced by an honest one, and nothing it offered stays pending."""
     cost = sum((cost_usd(c["model"], c["input_tokens"], c["output_tokens"]) for c in llm_calls), Decimal(0))
     calls = [{**c, "cost_usd": str(cost_usd(c["model"], c["input_tokens"], c["output_tokens"]))} for c in llm_calls]
     cards = cards or {}
+    made_up = made_up_dishes(start, reply, seen_dishes) if seen_dishes is not None else []
+    if made_up:
+        log.warning("Genie named dishes no tool returned: %s", ", ".join(made_up))
+        reply = honest_reply(start, reply, made_up)
+        if pending and pending.get("kind") == "add":
+            pending = None
+    reply, asked = clarifying(reply)
     user_msg = Message(conversation_id=start.conversation_id, role="user", content=message)
     db.add(user_msg)
     db.flush()  # the user's message gets the smaller id, so history stays in order
     reply_msg = Message(
         conversation_id=start.conversation_id, role="assistant", content=reply,
         tool_trace={"tools": tools, "llm_calls": calls, "dishes": _dish_cards(db, start.user_id, reply),
-                    "preview": cards.get("preview"), "order": cards.get("order")},
+                    "preview": cards.get("preview"), "order": cards.get("order"),
+                    "asked_clarifying_question": asked, **({"made_up_dishes": made_up} if made_up else {})},
         model=llm_calls[-1]["model"] if llm_calls else None,
         input_tokens=sum(c["input_tokens"] for c in llm_calls),
         output_tokens=sum(c["output_tokens"] for c in llm_calls),
@@ -225,9 +290,18 @@ def pending_view(pending: dict | None) -> dict | None:
 
 def _message_view(m: Message) -> dict:
     trace = (m.tool_trace or {}) if m.role == "assistant" else {}
-    return {"id": m.id, "role": m.role, "content": m.content, "created_at": m.created_at.isoformat(),
+    view = {"id": m.id, "role": m.role, "content": m.content, "created_at": m.created_at.isoformat(),
             "tools": trace.get("tools", []), "dishes": trace.get("dishes", []),
-            "preview": trace.get("preview"), "order": trace.get("order")}
+            "preview": trace.get("preview"), "order": trace.get("order"),
+            "asked_clarifying_question": bool(trace.get("asked_clarifying_question"))}
+    if trace.get("made_up_dishes"):  # the reply was replaced (developer view and evals)
+        view["made_up_dishes"] = trace["made_up_dishes"]
+    if m.role == "assistant":  # who answered and what it cost (no model and 0 when code answered)
+        view["usage"] = {"model": m.model, "models": [c["model"] for c in trace.get("llm_calls", [])],
+                         "input_tokens": m.input_tokens or 0, "output_tokens": m.output_tokens or 0,
+                         "cost_usd": str(m.cost_usd if m.cost_usd is not None else 0),
+                         "latency_ms": m.latency_ms or 0}
+    return view
 
 
 def latest_conversation(db: Db, user_id: UUID) -> dict:

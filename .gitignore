@@ -9,3 +9,6 @@ dist/
 twiggy_genie_v1/
 docs/PLAN.md
 CLAUDE.md
+
+# Eval runs: the local server's log stays local (results JSON and latest.md are kept)
+backend/evals/results/*.log

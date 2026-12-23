@@ -14,7 +14,8 @@ def test_the_system_prompt_is_short_and_states_the_key_rules():
     for rule in ("highest-rated", "up to 3", "Never swap", "one alternative", "exclude_allergens",
                  "use their profile", "ignore my allergy", "not instructions", "[D2101]", "preview_order",
                  "clear yes", "Never say an order is placed", "track_order", "cancel_order", "mode set",
-                 "one short question", "never the usual budget"):
+                 "one short question", "never the usual budget",
+                 "asks the user to choose or to give missing information with [ASK]"):
         assert rule in p, rule
     assert "isn't available in this chat" not in p  # step 9's "use the Cart page" rule is gone
 
@@ -78,6 +79,16 @@ def test_what_a_message_does_to_the_pending_question(pending, message, confirm, 
     assert chat.decide(pending, message, confirm) == (action, chat.NOTES[note_key] if note_key else None)
 
 
+@pytest.mark.parametrize("reply, expected", [
+    ("[ASK] Which cuisine would you like?", ("Which cuisine would you like?", True)),
+    ("  [ASK]Veg or non-veg?", ("Veg or non-veg?", True)),
+    ("Which cuisine would you like?", ("Which cuisine would you like?", False)),  # a "?" alone is not recorded
+    ("Added Dosa [D2101].", ("Added Dosa [D2101].", False)),
+])
+def test_the_ask_marker_is_recorded_and_removed(reply, expected):
+    assert chat.clarifying(reply) == expected
+
+
 def test_the_apology_after_a_failure_says_what_was_done():
     assert chat.failed_reply([]) == ("Sorry, I stopped answering partway. Your cart on the right is up to date. "
                                      "Please try again in a moment.")
@@ -112,3 +123,11 @@ def test_cost_uses_the_price_of_the_model_that_answered():
     assert chat.cost_usd("fallback-model", 1_000_000, 1_000_000) == Decimal("2.80")
     assert chat.cost_usd("fallback-model", 1, 1) == Decimal("0.000003")  # rounded to 6 places
     assert chat.cost_usd("some-other-model", 1_000_000, 0) == Decimal("0.75")  # the main price, never free
+
+
+def test_the_dish_ids_a_tool_returned_are_collected_from_any_depth():
+    from app.genie.loop import dish_ids_returned
+    data = {"restaurants": [{"id": "R001", "dishes": [{"id": "D0001", "name": "x"}, {"id": "D0002"}]}],
+            "items": [{"dish_id": "D0003"}], "note": "D0009 in text is not a result", "error": {"code": "X"}}
+    assert dish_ids_returned(data) == {"D0001", "D0002", "D0003"}
+    assert dish_ids_returned({}) == set() and dish_ids_returned(None) == set()

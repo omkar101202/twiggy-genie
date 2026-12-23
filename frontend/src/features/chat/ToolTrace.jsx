@@ -7,6 +7,7 @@ import { useState } from "react";
 const ASKED = {
   RESTAURANT_CONFLICT: { icon: "🛒", text: "Cart has another restaurant: asked you first" },
   ASK_USER_FIRST: { icon: "✋", text: "Asked before cancelling" },
+  ASK_BEFORE_SWAPPING: { icon: "✋", text: "Not what you asked for: asked you first" },
   RECONFIRMATION_REQUIRED: { icon: "✋", text: "Above ₹2,000: asking once more" },
 };
 const NOT_PLACED = { CONFIRMATION_STALE: "Cart changed: not placed", CONFIRMATION_EXPIRED: "Bill expired: not placed",

@@ -177,6 +177,45 @@ def test_search_and_menu_respect_the_profile(eval_mcp):
         all(d["veg_type"] == "veg" for d in menu["dishes"])
 
 
+def test_diet_and_allergen_words_are_filters_not_search_text(eval_mcp):
+    m = eval_mcp(diet="jain", allergens=["gluten"], city="Bengaluru")  # intent 37
+    for args in ({"query": "jain food, gluten free"}, {"cuisine": "Jain"}, {"query": "Jain", "cuisine": "jain"}):
+        found = m.ok("search_restaurants", **args)
+        dishes = [d for r in found["restaurants"] for d in r["dishes"]]
+        assert dishes, args  # no restaurant is "Jain" cuisine, but jain dishes exist
+        assert all(d["allowed"] and d["veg_type"] == "veg" and "gluten" not in d["allergens"] for d in dishes)
+        assert "jain" in [w.lower() for w in found["used_as_filters"]]
+    # a gluten-free request from a user without that allergy still leaves gluten out
+    m2 = eval_mcp(diet="nonveg", city="Bengaluru")
+    found = m2.ok("search_restaurants", query="gluten free")
+    dishes = [d for r in found["restaurants"] for d in r["dishes"]]
+    assert dishes and all("gluten" not in d["allergens"] for d in dishes)
+    assert found["used_as_filters"] == ["gluten free"]
+    # "veg" narrows even for a non-veg user; the dish word is still searched
+    found = m2.ok("search_restaurants", query="veg biryani")
+    pairs = [(d, r) for r in found["restaurants"] for d in r["dishes"]]
+    assert pairs and all(d["veg_type"] == "veg" for d, _ in pairs)
+    # "biryani" is still searched: in the dish name, or the restaurant's name or cuisine
+    assert all("biryani" in f'{d["name"]} {r["name"]} {r.get("cuisine", "")}'.lower() for d, r in pairs)
+    assert found["used_as_filters"] == ["veg"]
+    # an ordinary search reports nothing moved
+    assert m2.ok("search_restaurants", query="biryani")["used_as_filters"] == []
+
+
+def test_a_cuisine_no_restaurant_here_has_is_looked_for_in_dish_names(eval_mcp):
+    m = eval_mcp(diet="veg", city="Pune")  # intent 5: Genie searched cuisine "Paneer"
+    result = m.call("search_restaurants", query="paneer", cuisine="Paneer")
+    found = result["structuredContent"]
+    dishes = [d for r in found["restaurants"] for d in r["dishes"]]
+    assert found["cuisine_searched_as_text"] == "Paneer"
+    assert dishes and all("paneer" in d["name"].lower() for d in dishes)  # Kadai Paneer and friends
+    assert "looked for in dish names instead" in result["content"][0]["text"]
+    # a cuisine the city does have still filters by cuisine
+    chinese = m.ok("search_restaurants", cuisine="Chinese")
+    assert chinese["cuisine_searched_as_text"] is None
+    assert chinese["restaurants"] and all(r["cuisine"] == "Chinese" for r in chinese["restaurants"])
+
+
 # --- a full order through MCP ---------------------------------------------------------------------------
 
 def test_full_order_search_menu_add_view_preview_place_track_cancel(conn, eval_mcp):

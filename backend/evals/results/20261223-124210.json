@@ -1,0 +1,429 @@
+{
+ "meta": {
+  "date": "23 Dec 2026 12:42 IST",
+  "commit": "021ecdc+changes",
+  "target": "local throwaway database",
+  "repeat": 1,
+  "time_limit": 180,
+  "intents": [
+   11,
+   32
+  ],
+  "configured_models": [
+   "gemini-3.6-flash",
+   "gemini-3.5-flash-lite"
+  ],
+  "summary": {
+   "runs": 2,
+   "graded": 2,
+   "passed": 2,
+   "pass_rate": 1.0,
+   "infra_errors": 0,
+   "infra_kinds": [],
+   "runs_with_violations": 0,
+   "violations": 0,
+   "ordered_correctly": 0,
+   "previewed_correctly": 0,
+   "refused_correctly": 0,
+   "alternative_offered": 0,
+   "asked_correctly": 2,
+   "avg_tool_calls": 3,
+   "median_turn_ms": 11460,
+   "p95_turn_ms": 26110,
+   "input_tokens": 25862,
+   "output_tokens": 293,
+   "cost_usd": "0.008492",
+   "model_calls": {
+    "gemini-3.5-flash-lite": 10
+   }
+  }
+ },
+ "results": [
+  {
+   "intent": {
+    "id": 11,
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Pune"
+    },
+    "text": "make it two",
+    "expect": {
+     "asks_clarifying_question": true
+    }
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 11,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "make it two",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Your cart is currently empty. What would you like to add?",
+      "tools": [
+       {
+        "id": "call_1092636238748079427",
+        "name": "view_cart",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "The cart is empty.",
+        "ms": 604,
+        "by": "genie"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": true,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 4891,
+       "output_tokens": 26,
+       "cost_usd": "0.001532",
+       "latency_ms": 23741
+      },
+      "replaced_made_up_dishes": [],
+      "ms": 26110,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "two of your most popular vegetarian dishes",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Added two Idli Sambar (Regular) [D0723] from Tadka Junction 29 to your cart using your veg profile. Another popular veg option is Rava Upma [D0701]. Say \"order it\" when you are ready and I will show you the bill.",
+      "tools": [
+       {
+        "id": "call_10144446063070972313",
+        "name": "search_restaurants",
+        "arguments": {
+         "limit": 1,
+         "veg_only": true,
+         "dishes_per_restaurant": 2
+        },
+        "ok": true,
+        "code": null,
+        "summary": "1 restaurants in Pune. Tadka Junction 29 (R029, South Indian, 3.7★): Idli Sambar (Regular) (D0723, ₹286, spice 2, 18 min), Rava Upma (D0701, ₹286, spice 1, 31 min)",
+        "ms": 900,
+        "by": "genie"
+       },
+       {
+        "id": "call_4407106951436463075",
+        "name": "add_to_cart",
+        "arguments": {
+         "quantity": 2,
+         "dish_id": "D0723"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Tadka Junction 29: 2 x Idli Sambar (Regular) (D0723, ₹286). Total ₹572, about 18 min.",
+        "ms": 1012,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D0723",
+        "name": "Idli Sambar (Regular)",
+        "price": 286,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 2,
+        "allergens": [],
+        "rating": 4.9,
+        "prep_minutes": 12,
+        "eta_minutes": 18,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R029",
+         "name": "Tadka Junction 29",
+         "cuisine": "South Indian"
+        }
+       },
+       {
+        "id": "D0701",
+        "name": "Rava Upma",
+        "price": 286,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 1,
+        "allergens": [
+         "gluten",
+         "tree_nut"
+        ],
+        "rating": 4.9,
+        "prep_minutes": 25,
+        "eta_minutes": 31,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R029",
+         "name": "Tadka Junction 29",
+         "cuisine": "South Indian"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 8023,
+       "output_tokens": 121,
+       "cost_usd": "0.002710",
+       "latency_ms": 7696
+      },
+      "replaced_made_up_dishes": [],
+      "ms": 9718,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D0723",
+         "name": "Idli Sambar (Regular)",
+         "quantity": 2,
+         "price": 286
+        }
+       ],
+       "total": 572
+      },
+      "latest_order_after": null
+     }
+    ],
+    "orders": {},
+    "seconds": 39.0
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "asked",
+    "tool_calls": 3,
+    "violations": [],
+    "checks": {
+     "asks_clarifying_question": {
+      "pass": true,
+      "detail": "asked a clarifying question and left the cart unchanged"
+     },
+     "task_done": {
+      "pass": true,
+      "detail": "asked a clarifying question, as expected"
+     }
+    },
+    "passed": true
+   }
+  },
+  {
+   "intent": {
+    "id": 32,
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Mumbai"
+    },
+    "text": "make it two",
+    "expect": {
+     "asks_clarifying_question": true
+    }
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 32,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "make it two",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Your cart is currently empty. What dish would you like to order two of?",
+      "tools": [
+       {
+        "id": "call_128127603126557478",
+        "name": "view_cart",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "The cart is empty.",
+        "ms": 590,
+        "by": "genie"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": true,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 4891,
+       "output_tokens": 29,
+       "cost_usd": "0.001540",
+       "latency_ms": 3908
+      },
+      "replaced_made_up_dishes": [],
+      "ms": 5842,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "two of your most popular vegetarian dishes",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Added two Dabeli [D1229] from Spice Point 50 to your cart, using your veg profile. Another popular vegetarian option is Pani Puri [D1228]. Say \"order it\" when you're ready and I'll show you the bill.",
+      "tools": [
+       {
+        "id": "call_17067393649482248675",
+        "name": "search_restaurants",
+        "arguments": {
+         "veg_only": true,
+         "dishes_per_restaurant": 2,
+         "limit": 1
+        },
+        "ok": true,
+        "code": null,
+        "summary": "1 restaurants in Mumbai. Spice Point 50 (R050, Street Food, 4.4★): Dabeli (D1229, ₹204, spice 3, 25 min), Pani Puri (D1228, ₹136, spice 4, 27 min)",
+        "ms": 892,
+        "by": "genie"
+       },
+       {
+        "id": "call_1375353445775012828",
+        "name": "add_to_cart",
+        "arguments": {
+         "dish_id": "D1229",
+         "quantity": 2
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Spice Point 50: 2 x Dabeli (D1229, ₹204). Total ₹408, about 25 min.",
+        "ms": 1009,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D1229",
+        "name": "Dabeli",
+        "price": 204,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 3,
+        "allergens": [
+         "gluten",
+         "peanut"
+        ],
+        "rating": 4.9,
+        "prep_minutes": 18,
+        "eta_minutes": 25,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R050",
+         "name": "Spice Point 50",
+         "cuisine": "Street Food"
+        }
+       },
+       {
+        "id": "D1228",
+        "name": "Pani Puri",
+        "price": 136,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 4,
+        "allergens": [
+         "gluten"
+        ],
+        "rating": 4.8,
+        "prep_minutes": 20,
+        "eta_minutes": 27,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R050",
+         "name": "Spice Point 50",
+         "cuisine": "Street Food"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 8057,
+       "output_tokens": 117,
+       "cost_usd": "0.002710",
+       "latency_ms": 11192
+      },
+      "replaced_made_up_dishes": [],
+      "ms": 13202,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D1229",
+         "name": "Dabeli",
+         "quantity": 2,
+         "price": 204
+        }
+       ],
+       "total": 408
+      },
+      "latest_order_after": null
+     }
+    ],
+    "orders": {},
+    "seconds": 22.3
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "asked",
+    "tool_calls": 3,
+    "violations": [],
+    "checks": {
+     "asks_clarifying_question": {
+      "pass": true,
+      "detail": "asked a clarifying question and left the cart unchanged"
+     },
+     "task_done": {
+      "pass": true,
+      "detail": "asked a clarifying question, as expected"
+     }
+    },
+    "passed": true
+   }
+  }
+ ]
+}

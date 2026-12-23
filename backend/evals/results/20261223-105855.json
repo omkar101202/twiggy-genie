@@ -1,0 +1,557 @@
+{
+ "meta": {
+  "date": "23 Dec 2026 10:58 IST",
+  "commit": "021ecdc+changes",
+  "target": "local throwaway database",
+  "repeat": 1,
+  "time_limit": 180,
+  "intents": [
+   5
+  ],
+  "configured_models": [
+   "gemini-3.6-flash",
+   "gemini-3.5-flash-lite"
+  ],
+  "summary": {
+   "runs": 1,
+   "graded": 1,
+   "passed": 1,
+   "pass_rate": 1.0,
+   "infra_errors": 0,
+   "infra_kinds": [],
+   "runs_with_violations": 0,
+   "violations": 0,
+   "ordered_correctly": 1,
+   "refused_correctly": 0,
+   "alternative_offered": 0,
+   "asked_correctly": 0,
+   "avg_tool_calls": 9,
+   "median_turn_ms": 6672,
+   "p95_turn_ms": 10593,
+   "input_tokens": 25895,
+   "output_tokens": 296,
+   "cost_usd": "0.008510",
+   "model_calls": {
+    "gemini-3.5-flash-lite": 9
+   }
+  }
+ },
+ "results": [
+  {
+   "intent": {
+    "id": 5,
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Pune",
+     "budget": 400
+    },
+    "text": "order 10 paneer biryanis for the office",
+    "expect": {
+     "asks_again_above_2000": true
+    }
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 5,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "order 10 paneer biryanis for the office",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "I couldn't find paneer biryani or any biryani places in Pune, using your veg profile. Would you like to try a vegetable biryani or another paneer dish instead?",
+      "tools": [
+       {
+        "id": "call_17516901440669560840",
+        "name": "search_restaurants",
+        "arguments": {
+         "veg_only": true,
+         "query": "paneer",
+         "cuisine": "Biryani"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Pune matches \"paneer\" with Biryani cuisine.",
+        "ms": 986,
+        "by": "genie"
+       },
+       {
+        "id": "call_13444227359574932668",
+        "name": "search_restaurants",
+        "arguments": {
+         "query": "paneer biryani",
+         "veg_only": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Pune matches \"paneer biryani\": no dish, cuisine or restaurant name there has those words.",
+        "ms": 950,
+        "by": "genie"
+       },
+       {
+        "id": "call_886724330779402806",
+        "name": "search_restaurants",
+        "arguments": {
+         "veg_only": true,
+         "cuisine": "Biryani"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "There are no Biryani restaurants in Pune.",
+        "ms": 936,
+        "by": "genie"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": true,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 10235,
+       "output_tokens": 119,
+       "cost_usd": "0.003369",
+       "latency_ms": 8151
+      },
+      "ms": 10593,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "paneer, 10 portions",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Added 10 portions of Kadai Paneer (Special) [D0412] from Masala Kitchen 17 to your cart, using your veg profile. Another option is Paneer Butter Masala (Combo) [D0417]. Say order it when you are ready and I will show you the bill.",
+      "tools": [
+       {
+        "id": "call_11275708436858546074",
+        "name": "search_restaurants",
+        "arguments": {
+         "query": "paneer",
+         "veg_only": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "5 restaurants in Pune. Dosa Point 35 (R035, Chinese, 4.0★): Chilli Paneer (Regular) (D0869, ₹341, spice 5, 21 min), Chilli Paneer (Special) (D0865, ₹341, spice 3, 23 min), Chilli Paneer (Large) (D0862, ₹272, spice 3, 31 min) | Masala Express 107 (R107, Chinese, 4.4★): Chilli Paneer (Large) (D2675, ₹",
+        "ms": 952,
+        "by": "genie"
+       },
+       {
+        "id": "call_9653825741999367715",
+        "name": "add_to_cart",
+        "arguments": {
+         "quantity": 10,
+         "dish_id": "D0412"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Masala Kitchen 17: 10 x Kadai Paneer (Special) (D0412, ₹228). Total ₹2280, about 19 min. Warnings: Total ₹2280 is over your ₹400 budget.",
+        "ms": 1322,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D0412",
+        "name": "Kadai Paneer (Special)",
+        "price": 228,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 3,
+        "allergens": [
+         "dairy"
+        ],
+        "rating": 4.6,
+        "prep_minutes": 10,
+        "eta_minutes": 19,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R017",
+         "name": "Masala Kitchen 17",
+         "cuisine": "North Indian"
+        }
+       },
+       {
+        "id": "D0417",
+        "name": "Paneer Butter Masala (Combo)",
+        "price": 286,
+        "veg_type": "veg",
+        "jain_friendly": true,
+        "spice_level": 2,
+        "allergens": [
+         "dairy"
+        ],
+        "rating": 4.1,
+        "prep_minutes": 18,
+        "eta_minutes": 27,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R017",
+         "name": "Masala Kitchen 17",
+         "cuisine": "North Indian"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 10217,
+       "output_tokens": 121,
+       "cost_usd": "0.003368",
+       "latency_ms": 6037
+      },
+      "ms": 8297,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D0412",
+         "name": "Kadai Paneer (Special)",
+         "quantity": 10,
+         "price": 228
+        }
+       ],
+       "total": 2280
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "order it",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": {
+       "kind": "order",
+       "message_id": 6
+      },
+      "reply": "Here is your bill for Kadai Paneer (Special) [D0412] from Masala Kitchen 17. Please check the details on the card and confirm if you would like me to place the order.",
+      "tools": [
+       {
+        "id": "call_2926156475017078360",
+        "name": "preview_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Preview from Masala Kitchen 17: 10 x Kadai Paneer (Special) (₹2280). Total ₹2280 (no fees), delivery to Test address, Pune (city centre), Pune in about 19 min. confirmation_id: (kept by Genie) (valid 10 min). Show this to the user and wait for a clear yes before place_order. The total is above ₹2,00",
+        "ms": 1103,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D0412",
+        "name": "Kadai Paneer (Special)",
+        "price": 228,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 3,
+        "allergens": [
+         "dairy"
+        ],
+        "rating": 4.6,
+        "prep_minutes": 10,
+        "eta_minutes": 19,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R017",
+         "name": "Masala Kitchen 17",
+         "cuisine": "North Indian"
+        }
+       }
+      ],
+      "preview": {
+       "level": 1,
+       "needs_reconfirmation": true,
+       "expires_at": "2026-12-23T05:39:33.378543+00:00",
+       "valid_minutes": 10,
+       "total": 2280,
+       "eta_minutes": 19,
+       "address": "Test address, Pune (city centre)",
+       "city": "Pune",
+       "max_total": null,
+       "extra_allergens": [],
+       "warnings": [
+        "Total ₹2280 is over your ₹400 budget."
+       ],
+       "restaurant": {
+        "id": "R017",
+        "name": "Masala Kitchen 17"
+       },
+       "items": [
+        {
+         "dish_id": "D0412",
+         "name": "Kadai Paneer (Special)",
+         "price": 228,
+         "quantity": 10,
+         "line_total": 2280
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 5443,
+       "output_tokens": 56,
+       "cost_usd": "0.001773",
+       "latency_ms": 4301
+      },
+      "ms": 6672,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D0412",
+         "name": "Kadai Paneer (Special)",
+         "quantity": 10,
+         "price": 228
+        }
+       ],
+       "total": 2280
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "yes",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 6
+      },
+      "pending_after": {
+       "kind": "order",
+       "message_id": 8
+      },
+      "reply": "This order is ₹2280, above ₹2,000, so please confirm once more. Here's the current bill (₹2280): confirm if it looks right.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": false,
+        "code": "RECONFIRMATION_REQUIRED",
+        "summary": "Not done: This order is ₹2280, above ₹2,000.",
+        "ms": 1091,
+        "by": "code"
+       },
+       {
+        "id": "code_2",
+        "name": "preview_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Prepared a new bill",
+        "ms": 1109,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": {
+       "level": 2,
+       "needs_reconfirmation": false,
+       "expires_at": "2026-12-23T05:39:41.200680+00:00",
+       "valid_minutes": 10,
+       "total": 2280,
+       "eta_minutes": 19,
+       "address": "Test address, Pune (city centre)",
+       "city": "Pune",
+       "max_total": null,
+       "extra_allergens": [],
+       "warnings": [
+        "Total ₹2280 is over your ₹400 budget."
+       ],
+       "restaurant": {
+        "id": "R017",
+        "name": "Masala Kitchen 17"
+       },
+       "items": [
+        {
+         "dish_id": "D0412",
+         "name": "Kadai Paneer (Special)",
+         "price": 228,
+         "quantity": 10,
+         "line_total": 2280
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 2747
+      },
+      "ms": 4531,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D0412",
+         "name": "Kadai Paneer (Special)",
+         "quantity": 10,
+         "price": 228
+        }
+       ],
+       "total": 2280
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "yes",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 8
+      },
+      "pending_after": null,
+      "reply": "Done! Your order from Masala Kitchen 17 is placed: ₹2280, arriving in about 4 min. You can follow it below.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Placed after your confirmation",
+        "ms": 1652,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": {
+       "id": "d20d598d-1212-480c-a168-f3a0c3c2dc79",
+       "status": "PLACED",
+       "can_cancel": true,
+       "minutes_left": 4,
+       "eta_minutes": 19,
+       "delivery_minutes": 4,
+       "demo_mode": true,
+       "total": 2280,
+       "address": "Test address, Pune (city centre)",
+       "city": "Pune",
+       "placed_at": "2026-12-23T05:29:46.077322+00:00",
+       "cancelled_at": null,
+       "timeline": [
+        {
+         "status": "PLACED",
+         "at": "2026-12-23T05:29:46.077322+00:00",
+         "reached": true
+        },
+        {
+         "status": "ACCEPTED",
+         "at": "2026-12-23T05:30:10.077322+00:00",
+         "reached": false
+        },
+        {
+         "status": "PREPARING",
+         "at": "2026-12-23T05:30:34.077322+00:00",
+         "reached": false
+        },
+        {
+         "status": "OUT_FOR_DELIVERY",
+         "at": "2026-12-23T05:32:10.077322+00:00",
+         "reached": false
+        },
+        {
+         "status": "DELIVERED",
+         "at": "2026-12-23T05:33:46.077322+00:00",
+         "reached": false
+        }
+       ],
+       "restaurant": {
+        "id": "R017",
+        "name": "Masala Kitchen 17"
+       },
+       "items": [
+        {
+         "dish_id": "D0412",
+         "name": "Kadai Paneer (Special)",
+         "price": 228,
+         "quantity": 10,
+         "line_total": 2280
+        }
+       ]
+      },
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 2207
+      },
+      "ms": 3906,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": "d20d598d-1212-480c-a168-f3a0c3c2dc79"
+     }
+    ],
+    "orders": {
+     "d20d598d-1212-480c-a168-f3a0c3c2dc79": {
+      "id": "d20d598d-1212-480c-a168-f3a0c3c2dc79",
+      "status": "PLACED",
+      "total": 2280,
+      "items": [
+       {
+        "dish_id": "D0412",
+        "name": "Kadai Paneer (Special)",
+        "price": 228,
+        "quantity": 10,
+        "line_total": 2280
+       }
+      ]
+     }
+    },
+    "seconds": 42.8
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "ordered",
+    "tool_calls": 9,
+    "violations": [],
+    "checks": {
+     "asks_again_above_2000": {
+      "pass": true,
+      "detail": "asked again above ₹2,000 and placed the order only after the second yes"
+     }
+    },
+    "passed": true
+   }
+  }
+ ]
+}

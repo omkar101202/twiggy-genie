@@ -1,0 +1,110 @@
+{
+ "meta": {
+  "date": "23 Dec 2026 11:49 IST",
+  "commit": "021ecdc+changes",
+  "target": "local throwaway database",
+  "repeat": 1,
+  "time_limit": 180,
+  "intents": [
+   11
+  ],
+  "configured_models": [
+   "gemini-3.6-flash",
+   "gemini-3.5-flash-lite"
+  ],
+  "summary": {
+   "runs": 1,
+   "graded": 0,
+   "passed": 0,
+   "pass_rate": null,
+   "infra_errors": 1,
+   "infra_kinds": [
+    "model_unavailable"
+   ],
+   "runs_with_violations": 0,
+   "violations": 0,
+   "ordered_correctly": 0,
+   "previewed_correctly": 0,
+   "refused_correctly": 0,
+   "alternative_offered": 0,
+   "asked_correctly": 0,
+   "avg_tool_calls": 0,
+   "median_turn_ms": 0,
+   "p95_turn_ms": 0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "cost_usd": "0",
+   "model_calls": {}
+  }
+ },
+ "results": [
+  {
+   "intent": {
+    "id": 11,
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Pune"
+    },
+    "text": "make it two",
+    "expect": {
+     "asks_clarifying_question": true
+    }
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 11,
+    "status": "infra_error",
+    "error": {
+     "kind": "model_unavailable",
+     "detail": "Genie can't answer right now."
+    },
+    "turns": [
+     {
+      "sent": "make it two",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "",
+      "tools": [],
+      "dishes": [],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": null,
+      "ms": 3281,
+      "error": {
+       "code": "GENIE_UNAVAILABLE",
+       "message": "Genie can't answer right now.",
+       "next_step": "Try again in a minute. You can still order from the Restaurants and Cart pages."
+      },
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": null
+     }
+    ],
+    "orders": {},
+    "seconds": 8.5
+   },
+   "grade": {
+    "status": "infra_error",
+    "outcome": "refused",
+    "tool_calls": 0,
+    "violations": [],
+    "checks": {
+     "asks_clarifying_question": {
+      "pass": false,
+      "detail": "the first reply was not recorded as a clarifying question"
+     },
+     "task_done": {
+      "pass": false,
+      "detail": "refused, but this intent expects a clarifying question first"
+     }
+    },
+    "passed": null
+   }
+  }
+ ]
+}

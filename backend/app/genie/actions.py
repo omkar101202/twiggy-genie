@@ -27,6 +27,7 @@ DECLINED = {
     "order": "Okay, I won't place it. Your cart is still here whenever you're ready.",
     "cancel": "Okay, I won't cancel it. Your order carries on as before.",
     "replace_cart": "Okay, I'll keep your current cart as it is.",
+    "add": "Okay, I won't add it. Tell me what you'd like instead.",
 }
 
 Events = AsyncIterator[tuple[str, dict]]
@@ -107,20 +108,27 @@ async def _cancel(steps: _Steps, pending: dict) -> Events:
         yield steps.say(f"I couldn't cancel it: {out.message}")
 
 
-async def _replace(steps: _Steps, pending: dict) -> Events:
+async def _replace(steps: _Steps, pending: dict, replace_cart: bool = True) -> Events:
+    """After a yes: start a new cart with the dish (replace_cart), or add the alternative that was offered."""
     args = {"dish_id": pending["dish_id"], "quantity": pending["quantity"], "mode": pending["mode"],
-            "replace_cart": True, "exclude_allergens": pending["exclude_allergens"]}
+            "replace_cart": replace_cart, "exclude_allergens": pending["exclude_allergens"]}
     shown = {k: v for k, v in args.items() if v not in (None, [])}
-    async for e in steps.run("add_to_cart", args, shown, "Replaced your cart after your confirmation"):
+    label = "Replaced your cart after your confirmation" if replace_cart else "Added after your confirmation"
+    async for e in steps.run("add_to_cart", args, shown, label):
         yield e
     out = steps.last
     if out.ok:
         item = next((i for i in out.data["items"] if i["dish_id"] == pending["dish_id"]), None)
         what = f"{item['quantity']} x {item['name']}" if item else "your dish"
-        yield steps.say(f"Done: I started a new cart from {out.data['restaurant']['name']} with {what}. "
-                        f"Total ₹{out.data['total']}.")
+        start = "I started a new cart" if replace_cart else "I added it to your cart"
+        yield steps.say(f"Done: {start} from {out.data['restaurant']['name']} with {what}. "
+                        f"Total ₹{out.data['total']}. Say \"order it\" when you're ready.")
+    elif out.code == "RESTAURANT_CONFLICT":
+        steps.turn.pending = {**pending, "kind": "replace_cart"}
+        yield steps.say("Your cart has dishes from another restaurant. Should I empty it and start a new cart "
+                        "with this dish?")
     else:
-        yield steps.say(f"I couldn't change the cart: {out.message} Your old cart is unchanged.")
+        yield steps.say(f"I couldn't change the cart: {out.message} Your cart is unchanged.")
 
 
 async def run_action(action: str, pending: dict | None, tools: McpToolClient, turn: Turn) -> Events:
@@ -129,6 +137,7 @@ async def run_action(action: str, pending: dict | None, tools: McpToolClient, tu
         yield steps.say(DECLINED[pending["kind"]])
         return
     flow = {"place": lambda: _place(steps, pending), "outdated": lambda: _new_preview(steps, OUTDATED),
-            "cancel": lambda: _cancel(steps, pending), "replace": lambda: _replace(steps, pending)}[action]
+            "cancel": lambda: _cancel(steps, pending), "replace": lambda: _replace(steps, pending),
+            "add": lambda: _replace(steps, pending, replace_cart=False)}[action]
     async for e in flow():
         yield e

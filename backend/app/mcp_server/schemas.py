@@ -60,6 +60,11 @@ class SearchOut(BaseModel):
     restaurants: list[SearchRestaurant] = Field(description="Open restaurants with dishes this user can order")
     closed_matches: list[ClosedMatch] = Field(description="Closed restaurants that would match; can't be ordered")
     explanation: str | None = Field(description="Why nothing was found, when restaurants is empty")
+    used_as_filters: list[str] = Field(default_factory=list, description=(
+        "Diet and allergen words taken out of query or cuisine: diet comes from the profile, allergens were "
+        "added to exclude_allergens. They are never matched as text."))
+    cuisine_searched_as_text: str | None = Field(default=None, description=(
+        "A cuisine no restaurant in the city has, so its words were looked for in dish and restaurant names"))
 
 
 class MenuRestaurant(BaseModel):

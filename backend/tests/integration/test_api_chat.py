@@ -167,10 +167,12 @@ def test_dish_cards_come_from_the_database_never_from_the_reply_text(genie, eval
     price, restaurant = conn.execute(text("SELECT d.price, r.name FROM dishes d JOIN restaurants r "
                                           "ON r.id = d.restaurant_id WHERE d.id = :d"), {"d": safe}).one()
     me = chat_as(eval_token(allergens=["peanut"]))
-    genie({"text": f"Try the cheap one [{safe}] for just ₹1, not this [{peanut}], or a made-up one [D9999]. "
-                   f"Again: [{safe}]."})
+    menus = [("get_menu", {"restaurant_id": rid}) for rid in conn.execute(text(
+        "SELECT DISTINCT restaurant_id FROM dishes WHERE id IN (:a, :b)"), {"a": safe, "b": peanut}).scalars()]
+    genie({"tools": menus},  # the model looked them up, so it may name them (made-up ids: test_api_chat_requests)
+          {"text": f"Try the cheap one [{safe}] for just ₹1, not this [{peanut}]. Again: [{safe}]."})
     cards = of(me.send("ideas?"), "done")[0]["message"]["dishes"]
-    assert [c["id"] for c in cards] == [safe, peanut]  # in order, once each, unknown ids left out
+    assert [c["id"] for c in cards] == [safe, peanut]  # in order, once each
     assert cards[0]["price"] == price and cards[0]["restaurant"]["name"] == restaurant and cards[0]["allowed"]
     assert cards[1]["allowed"] is False and "peanut" in cards[1]["blocked_reason"]
     assert me.history()["messages"][1]["dishes"] == cards
@@ -433,7 +435,9 @@ def test_an_unexpected_crash_shows_no_details(genie, eval_token, chat_as):
     genie(RuntimeError("connection to postgres://user:secret@db failed"))
     r = me.post(message="hello")
     assert "postgres" not in r.text and "secret" not in r.text and "Traceback" not in r.text
-    assert "GENIE_UNAVAILABLE" in r.text
+    # A fault in Genie is GENIE_FAILED, never GENIE_UNAVAILABLE (that is only for the model not answering),
+    # so evals can count quota and timeouts apart from Genie failures.
+    assert "GENIE_FAILED" in r.text and "GENIE_UNAVAILABLE" not in r.text
 
 
 # --- Genie's internal key -------------------------------------------------------------------------

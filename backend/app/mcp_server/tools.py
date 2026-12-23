@@ -140,13 +140,20 @@ def register(mcp: MCPServer, app: FastAPI) -> None:
                 "closed_matches": [{"id": c["id"], "name": c["name"], "matching_dishes": c["matching_dishes"]}
                                    for c in found["closed_matches"][:3]],
                 "explanation": found["explanation"],
+                "used_as_filters": found["used_as_filters"],
+                "cuisine_searched_as_text": found["cuisine_searched_as_text"],
             }
+            note = (f"Used as filters, not searched as text: {', '.join(found['used_as_filters'])}. "
+                    if found["used_as_filters"] else "")
+            if found["cuisine_searched_as_text"]:
+                note += (f'No {found["city"]} restaurant has {found["cuisine_searched_as_text"]} cuisine, so it was '
+                         "looked for in dish names instead. ")
             if not data["restaurants"]:
-                return results.ok(data, found["explanation"] or f"Nothing found in {found['city']}.")
+                return results.ok(data, note + (found["explanation"] or f"Nothing found in {found['city']}."))
             parts = [f"{r['name']} ({r['id']}, {r['cuisine']}, {r['rating']}★): " + ", ".join(
                 f"{d['name']} ({d['id']}, ₹{d['price']}, spice {d['spice_level']}, {d['eta_minutes']} min)"
                 for d in r["dishes"]) for r in data["restaurants"]]
-            return results.ok(data, f"{len(parts)} restaurants in {found['city']}. " + " | ".join(parts))
+            return results.ok(data, f"{note}{len(parts)} restaurants in {found['city']}. " + " | ".join(parts))
         return run(ctx, work)
 
     @mcp.tool(

@@ -19,10 +19,10 @@ import anyio.to_thread
 from app.core.errors import error_body
 from app.genie import actions, prompt
 from app.genie.llm import LLMUnavailable
-from app.genie.loop import Turn, run_turn
+from app.genie.loop import Rules, Turn, run_turn
 from app.genie.mcp_client import McpToolClient, ToolsUnavailable
 from app.mcp_server.db import session
-from app.services import chat, tokens
+from app.services import catalogue, chat, tokens
 
 log = logging.getLogger("twiggy.genie")
 
@@ -39,7 +39,7 @@ async def run_in_db(app, work):
     return await anyio.to_thread.run_sync(run)
 
 
-async def _events(llm, tools: McpToolClient, start: chat.TurnStart, message: str, turn: Turn):
+async def _events(app, llm, tools: McpToolClient, start: chat.TurnStart, message: str, turn: Turn):
     if start.action:
         async for e in actions.run_action(start.action, start.pending, tools, turn):
             yield e
@@ -47,7 +47,12 @@ async def _events(llm, tools: McpToolClient, start: chat.TurnStart, message: str
     specs = await tools.function_specs()
     messages = [prompt.system_message(start.profile, start.cart, start.note),
                 *start.history, {"role": "user", "content": message}]
-    async for e in run_turn(llm, tools, specs, messages, turn):
+
+    async def dish_name(dish_id: str):
+        return await run_in_db(app, lambda db: catalogue.dish_name(db, dish_id))
+    rules = Rules(asked_words=start.asked_words, stated_amounts=start.stated_amounts,
+                  cart_dishes={i["dish_id"] for i in start.cart["items"]}, dish_name=dish_name)
+    async for e in run_turn(llm, tools, specs, messages, turn, rules):
         yield e
 
 
@@ -58,11 +63,14 @@ async def stream_turn(app, base_url: str, llm, start: chat.TurnStart, message: s
     try:
         key = await run_in_db(app, lambda db: tokens.create_internal(db, start.user_id))
         tools = McpToolClient(app, base_url, key["token"])
-        async for event, data in _events(llm, tools, start, message, turn):
+        async for event, data in _events(app, llm, tools, start, message, turn):
             yield sse(event, data)
-    except (LLMUnavailable, ToolsUnavailable) as e:
+    except LLMUnavailable as e:
         failure = e
         log.warning("Genie turn failed: %s %s", type(e).__name__, getattr(e, "reason", e))
+    except ToolsUnavailable as e:
+        failure = e
+        log.error("Genie turn failed: tools unavailable (%s)", e)
     except Exception as e:  # never show details; the log gets only the error type
         failure = e
         log.error("Genie turn crashed: %s", type(e).__name__)
@@ -80,10 +88,11 @@ async def stream_turn(app, base_url: str, llm, start: chat.TurnStart, message: s
     if failure is None:
         try:
             saved = await run_in_db(app, lambda db: chat.save_turn(db, start, message, turn.text, turn.tools,
-                                                             turn.llm_calls, latency, turn.cards, turn.pending))
+                                                             turn.llm_calls, latency, turn.cards, turn.pending,
+                                                             None if start.action else turn.seen_dishes))
         except Exception as e:
             log.error("Saving a Genie turn failed: %s", type(e).__name__)
-            yield sse("error", {**_unavailable(), "saved": None})
+            yield sse("error", {**_body(chat.FAILED), "saved": None, "pending": None})
             return
         yield sse("done", saved)
         return
@@ -95,10 +104,11 @@ async def stream_turn(app, base_url: str, llm, start: chat.TurnStart, message: s
                 turn.cards, turn.pending))
         except Exception as e:
             log.error("Saving a failed Genie turn failed: %s", type(e).__name__)
-    yield sse("error", {**_unavailable(), "saved": saved["message"] if saved else None,
+    # The model being unavailable (quota, overload, timeout) is told apart from a fault in Genie itself.
+    error = chat.UNAVAILABLE if isinstance(failure, LLMUnavailable) else chat.FAILED
+    yield sse("error", {**_body(error), "saved": saved["message"] if saved else None,
                         "pending": saved["pending"] if saved else None})
 
 
-def _unavailable() -> dict:
-    e = chat.UNAVAILABLE
+def _body(e) -> dict:
     return error_body(e.code, e.message, e.next_step)

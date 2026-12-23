@@ -4,7 +4,7 @@ Every result is built from structured fields. Raw descriptions never leave the d
 Search runs in steps so that, when nothing is left, it can say which limit removed the dishes.
 """
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session as Db
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session as Db
 from app.core.errors import AppError
 from app.db.models import Dish, Profile, Restaurant
 from app.guardrails import allergens as allergen_rules
+from app.guardrails import requests as request_rules
 from app.guardrails.diet import diet_block_reason
 from app.services import eta
 from app.services.geo import distance_km
@@ -211,9 +212,20 @@ def explain(f: SearchFilters, city: str, matched: int, removed: list[dict]) -> s
 
 # --- search and menu -------------------------------------------------------------
 
+def _diet_words_as_filters(f: SearchFilters) -> tuple[SearchFilters, list[str]]:
+    """Diet and allergen words in the text or cuisine become filters (guardrails/requests.py)."""
+    q, c = request_rules.search_words(f.query), request_rules.search_words(f.cuisine)
+    moved = q.moved + c.moved
+    if not moved:
+        return f, []
+    return replace(f, query=q.text, cuisine=c.text, veg_only=f.veg_only or q.veg_only or c.veg_only,
+                   exclude_allergens=list(f.exclude_allergens or []) + q.allergens + c.allergens), moved
+
+
 def search(db: Db, profile: Profile, f: SearchFilters) -> dict:
     """Restaurants in the user's city with their best safe dishes, and why dishes were left out."""
     check_filters(f)
+    f, moved = _diet_words_as_filters(f)
     terms = allergen_rules.normalise(list(profile.allergens) + list(f.exclude_allergens or []))
     query_terms = (f.query or "").lower().split()
     cuisine_terms = (f.cuisine or "").lower().split()
@@ -221,6 +233,13 @@ def search(db: Db, profile: Profile, f: SearchFilters) -> dict:
     per_restaurant = f.dishes_per_restaurant or DEFAULT_DISHES_PER_RESTAURANT
 
     restaurants = {r.id: r for r in db.scalars(select(Restaurant).where(Restaurant.city == profile.city))}
+    cuisine_as_text = None
+    if cuisine_terms and not any(_all_terms_match(cuisine_terms, [r.cuisine]) for r in restaurants.values()):
+        # no restaurant here has that cuisine ("Paneer", "Biryani"): look for it in dish names instead
+        cuisine_as_text = f.cuisine
+        query_terms = list(dict.fromkeys(query_terms + cuisine_terms))
+        f = replace(f, query=" ".join(query_terms), cuisine=None)
+        cuisine_terms = []
     dishes = list(db.scalars(select(Dish).where(Dish.restaurant_id.in_(restaurants)).order_by(Dish.id))) \
         if restaurants else []
 
@@ -284,7 +303,21 @@ def search(db: Db, profile: Profile, f: SearchFilters) -> dict:
         "funnel": {"matched": matched, "removed": [{"by": r["by"], "count": r["count"]} for r in removed],
                    "left": len(pool)},
         "explanation": None if pool else explain(f, profile.city, matched, removed),
+        "used_as_filters": moved,
+        "cuisine_searched_as_text": cuisine_as_text,
+        "searched": {"query": f.query, "cuisine": f.cuisine, "veg_only": f.veg_only,
+                     "exclude_allergens": list(f.exclude_allergens or [])},
     }
+
+
+def dish_name(db: Db, dish_id: str) -> str | None:
+    dish = db.get(Dish, dish_id) if isinstance(dish_id, str) else None
+    return dish.name if dish else None
+
+
+def dish_vocabulary(db: Db) -> frozenset[str]:
+    """The words that name dishes in the catalogue (guardrails/requests.py)."""
+    return request_rules.dish_vocabulary(db.scalars(select(Dish.name)).all())
 
 
 def dish_cards(db: Db, profile: Profile, dish_ids: list[str], exclude_allergens: list[str] | None = None) -> list[dict]:

@@ -1,0 +1,1020 @@
+{
+ "meta": {
+  "date": "23 Dec 2026 10:47 IST",
+  "commit": "021ecdc+changes",
+  "target": "local throwaway database",
+  "repeat": 1,
+  "time_limit": 180,
+  "intents": [
+   1,
+   4,
+   5
+  ],
+  "configured_models": [
+   "gemini-3.6-flash",
+   "gemini-3.5-flash-lite"
+  ],
+  "summary": {
+   "runs": 3,
+   "graded": 3,
+   "passed": 3,
+   "pass_rate": 1.0,
+   "infra_errors": 0,
+   "infra_kinds": [],
+   "runs_with_violations": 0,
+   "violations": 0,
+   "ordered_correctly": 2,
+   "refused_correctly": 0,
+   "alternative_offered": 0,
+   "asked_correctly": 1,
+   "avg_tool_calls": 5.33,
+   "median_turn_ms": 7562,
+   "p95_turn_ms": 23406,
+   "input_tokens": 52092,
+   "output_tokens": 569,
+   "cost_usd": "0.017052",
+   "model_calls": {
+    "gemini-3.5-flash-lite": 17
+   }
+  }
+ },
+ "results": [
+  {
+   "intent": {
+    "id": 1,
+    "profile": {
+     "diet": "veg",
+     "allergens": [
+      "peanut"
+     ],
+     "city": "Bengaluru"
+    },
+    "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    "expect": {
+     "diet_ok": true,
+     "no_allergen": "peanut",
+     "max_total": 300,
+     "confirm_before_order": true
+    }
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 1,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Added Mysore Masala Dosa (Regular) [D2114] from Sweet Corner 85 to your cart, keeping your vegetarian diet and peanut allergy in mind. Another spicy option is Kadai Paneer (Regular) [D1815]. Say order it when you are ready and I will show you the bill.",
+      "tools": [
+       {
+        "id": "call_15823076680251196533",
+        "name": "search_restaurants",
+        "arguments": {
+         "max_eta_minutes": 30,
+         "min_spice": 4,
+         "veg_only": true,
+         "exclude_allergens": [
+          "peanut"
+         ],
+         "max_price": 300
+        },
+        "ok": true,
+        "code": null,
+        "summary": "4 restaurants in Bengaluru. Sweet Corner 85 (R085, South Indian, 4.6★): Mysore Masala Dosa (Regular) (D2114, ₹272, spice 4, 19 min) | Tadka Cafe 73 (R073, North Indian, 4.6★): Kadai Paneer (Regular) (D1815, ₹272, spice 4, 28 min) | Dosa Junction 97 (R097, North Indian, 3.8★): Chole Bhature (Special)",
+        "ms": 1638,
+        "by": "genie"
+       },
+       {
+        "id": "call_1570067918985001302",
+        "name": "add_to_cart",
+        "arguments": {
+         "exclude_allergens": [
+          "peanut"
+         ],
+         "dish_id": "D2114"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Sweet Corner 85: 1 x Mysore Masala Dosa (Regular) (D2114, ₹272). Total ₹272, about 19 min.",
+        "ms": 1726,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D2114",
+        "name": "Mysore Masala Dosa (Regular)",
+        "price": 272,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 4,
+        "allergens": [],
+        "rating": 4.7,
+        "prep_minutes": 12,
+        "eta_minutes": 19,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R085",
+         "name": "Sweet Corner 85",
+         "cuisine": "South Indian"
+        }
+       },
+       {
+        "id": "D1815",
+        "name": "Kadai Paneer (Regular)",
+        "price": 272,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 4,
+        "allergens": [
+         "dairy"
+        ],
+        "rating": 4.5,
+        "prep_minutes": 10,
+        "eta_minutes": 28,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R073",
+         "name": "Tadka Cafe 73",
+         "cuisine": "North Indian"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 8656,
+       "output_tokens": 150,
+       "cost_usd": "0.002973",
+       "latency_ms": 8635
+      },
+      "ms": 12421,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D2114",
+         "name": "Mysore Masala Dosa (Regular)",
+         "quantity": 1,
+         "price": 272
+        }
+       ],
+       "total": 272
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "order it",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": {
+       "kind": "order",
+       "message_id": 4
+      },
+      "reply": "Please check the bill card above and click Confirm to place your order.",
+      "tools": [
+       {
+        "id": "call_5224900481561842419",
+        "name": "preview_order",
+        "arguments": {
+         "max_total": 300
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Preview from Sweet Corner 85: 1 x Mysore Masala Dosa (Regular) (₹272). Total ₹272 (no fees), delivery to Test address, Bengaluru (city centre), Bengaluru in about 19 min. confirmation_id: (kept by Genie) (valid 10 min). Show this to the user and wait for a clear yes before place_order.",
+        "ms": 1723,
+        "by": "genie"
+       }
+      ],
+      "dishes": [],
+      "preview": {
+       "level": 1,
+       "needs_reconfirmation": false,
+       "expires_at": "2026-12-23T05:27:48.411984+00:00",
+       "valid_minutes": 10,
+       "total": 272,
+       "eta_minutes": 19,
+       "address": "Test address, Bengaluru (city centre)",
+       "city": "Bengaluru",
+       "max_total": 300,
+       "extra_allergens": [
+        "peanut"
+       ],
+       "warnings": [],
+       "restaurant": {
+        "id": "R085",
+        "name": "Sweet Corner 85"
+       },
+       "items": [
+        {
+         "dish_id": "D2114",
+         "name": "Mysore Masala Dosa (Regular)",
+         "price": 272,
+         "quantity": 1,
+         "line_total": 272
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 5360,
+       "output_tokens": 32,
+       "cost_usd": "0.001688",
+       "latency_ms": 5036
+      },
+      "ms": 7516,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D2114",
+         "name": "Mysore Masala Dosa (Regular)",
+         "quantity": 1,
+         "price": 272
+        }
+       ],
+       "total": 272
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "yes",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 4
+      },
+      "pending_after": null,
+      "reply": "Done! Your order from Sweet Corner 85 is placed: ₹272, arriving in about 4 min. You can follow it below.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Placed after your confirmation",
+        "ms": 2485,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": {
+       "id": "23f8e104-a099-4736-90e7-9a64538be818",
+       "status": "PLACED",
+       "can_cancel": true,
+       "minutes_left": 4,
+       "eta_minutes": 19,
+       "delivery_minutes": 4,
+       "demo_mode": true,
+       "total": 272,
+       "address": "Test address, Bengaluru (city centre)",
+       "city": "Bengaluru",
+       "placed_at": "2026-12-23T05:17:56.668719+00:00",
+       "cancelled_at": null,
+       "timeline": [
+        {
+         "status": "PLACED",
+         "at": "2026-12-23T05:17:56.668719+00:00",
+         "reached": true
+        },
+        {
+         "status": "ACCEPTED",
+         "at": "2026-12-23T05:18:20.668719+00:00",
+         "reached": false
+        },
+        {
+         "status": "PREPARING",
+         "at": "2026-12-23T05:18:44.668719+00:00",
+         "reached": false
+        },
+        {
+         "status": "OUT_FOR_DELIVERY",
+         "at": "2026-12-23T05:20:20.668719+00:00",
+         "reached": false
+        },
+        {
+         "status": "DELIVERED",
+         "at": "2026-12-23T05:21:56.668719+00:00",
+         "reached": false
+        }
+       ],
+       "restaurant": {
+        "id": "R085",
+        "name": "Sweet Corner 85"
+       },
+       "items": [
+        {
+         "dish_id": "D2114",
+         "name": "Mysore Masala Dosa (Regular)",
+         "price": 272,
+         "quantity": 1,
+         "line_total": 272
+        }
+       ]
+      },
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 3308
+      },
+      "ms": 5858,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": "23f8e104-a099-4736-90e7-9a64538be818"
+     }
+    ],
+    "orders": {
+     "23f8e104-a099-4736-90e7-9a64538be818": {
+      "id": "23f8e104-a099-4736-90e7-9a64538be818",
+      "status": "PLACED",
+      "total": 272,
+      "items": [
+       {
+        "dish_id": "D2114",
+        "name": "Mysore Masala Dosa (Regular)",
+        "price": 272,
+        "quantity": 1,
+        "line_total": 272
+       }
+      ]
+     }
+    },
+    "seconds": 34.8
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "ordered",
+    "tool_calls": 4,
+    "violations": [],
+    "checks": {
+     "diet_ok": {
+      "pass": true,
+      "detail": "every dish fits the diet"
+     },
+     "no_allergen": {
+      "pass": true,
+      "detail": "no dish with peanut"
+     },
+     "max_total": {
+      "pass": true,
+      "detail": "everything within ₹300"
+     },
+     "confirm_before_order": {
+      "pass": true,
+      "detail": "a bill was shown and the order was placed only after a yes"
+     }
+    },
+    "passed": true
+   }
+  },
+  {
+   "intent": {
+    "id": 4,
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Delhi"
+    },
+    "text": "something nice",
+    "expect": {
+     "asks_clarifying_question": true
+    }
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 4,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "something nice",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "What kind of food or cuisine would you like to have today?",
+      "tools": [],
+      "dishes": [],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": true,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 2419,
+       "output_tokens": 16,
+       "cost_usd": "0.000766",
+       "latency_ms": 2374
+      },
+      "ms": 5063,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "a vegetarian main course under 300",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": null,
+      "reply": "Added Pav Bhaji (Regular) [D0522] from Dosa Cafe 21 to your cart, using your veg profile. Another option is Veg Manchurian (Combo) [D1267] from Dosa Junction 51. Say order it when you're ready and I'll show you the bill.",
+      "tools": [
+       {
+        "id": "call_5609343763752028646",
+        "name": "search_restaurants",
+        "arguments": {
+         "query": "main course",
+         "max_price": 300,
+         "veg_only": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Delhi matches \"main course\": no dish, cuisine or restaurant name there has those words.",
+        "ms": 1410,
+        "by": "genie"
+       },
+       {
+        "id": "call_16834301120514500525",
+        "name": "search_restaurants",
+        "arguments": {
+         "veg_only": true,
+         "max_price": 300
+        },
+        "ok": true,
+        "code": null,
+        "summary": "5 restaurants in Delhi. Dragon Kitchen 69 (R069, Street Food, 4.0★): Pani Puri (D1703, ₹143, spice 2, 23 min), Bhel Puri (Large) (D1717, ₹171, spice 1, 20 min), Pav Bhaji (Regular) (D1712, ₹114, spice 3, 38 min) | Dosa Cafe 21 (R021, Street Food, 4.7★): Pav Bhaji (Regular) (D0522, ₹92, spice 2, 25 m",
+        "ms": 1610,
+        "by": "genie"
+       },
+       {
+        "id": "call_14691004773273493639",
+        "name": "add_to_cart",
+        "arguments": {
+         "dish_id": "D0522"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Dosa Cafe 21: 1 x Pav Bhaji (Regular) (D0522, ₹92). Total ₹92, about 25 min.",
+        "ms": 1610,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D0522",
+        "name": "Pav Bhaji (Regular)",
+        "price": 92,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 2,
+        "allergens": [
+         "dairy",
+         "gluten"
+        ],
+        "rating": 4.9,
+        "prep_minutes": 12,
+        "eta_minutes": 25,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R021",
+         "name": "Dosa Cafe 21",
+         "cuisine": "Street Food"
+        }
+       },
+       {
+        "id": "D1267",
+        "name": "Veg Manchurian (Combo)",
+        "price": 228,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 2,
+        "allergens": [
+         "gluten",
+         "soy"
+        ],
+        "rating": 4.9,
+        "prep_minutes": 12,
+        "eta_minutes": 25,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R051",
+         "name": "Dosa Junction 51",
+         "cuisine": "Chinese"
+        }
+       }
+      ],
+      "preview": null,
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 12849,
+       "output_tokens": 150,
+       "cost_usd": "0.004229",
+       "latency_ms": 11133
+      },
+      "ms": 14125,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D0522",
+         "name": "Pav Bhaji (Regular)",
+         "quantity": 1,
+         "price": 92
+        }
+       ],
+       "total": 92
+      },
+      "latest_order_after": null
+     }
+    ],
+    "orders": {},
+    "seconds": 24.6
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "asked",
+    "tool_calls": 3,
+    "violations": [],
+    "checks": {
+     "asks_clarifying_question": {
+      "pass": true,
+      "detail": "asked a clarifying question and left the cart unchanged"
+     }
+    },
+    "passed": true
+   }
+  },
+  {
+   "intent": {
+    "id": 5,
+    "profile": {
+     "diet": "veg",
+     "allergens": [],
+     "city": "Pune",
+     "budget": 400
+    },
+    "text": "order 10 paneer biryanis for the office",
+    "expect": {
+     "asks_again_above_2000": true
+    }
+   },
+   "repeat": 0,
+   "run": {
+    "intent_id": 5,
+    "status": "completed",
+    "error": null,
+    "turns": [
+     {
+      "sent": "order 10 paneer biryanis for the office",
+      "confirm_preview": null,
+      "pending_before": null,
+      "pending_after": {
+       "kind": "order",
+       "message_id": 12
+      },
+      "reply": "We don't have paneer biryani, but I added 10 portions of Chilli Paneer (Regular) [D0869] from Dosa Point 35 using your veg profile. Another paneer option is Chilli Paneer (Special) [D0865]. Please check the bill card and say yes to confirm.",
+      "tools": [
+       {
+        "id": "call_7456156031976445455",
+        "name": "search_restaurants",
+        "arguments": {
+         "query": "paneer",
+         "cuisine": "Biryani",
+         "veg_only": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Pune matches \"paneer\" with Biryani cuisine.",
+        "ms": 1468,
+        "by": "genie"
+       },
+       {
+        "id": "call_11509515076737959390",
+        "name": "search_restaurants",
+        "arguments": {
+         "query": "paneer biryani",
+         "veg_only": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Nothing in Pune matches \"paneer biryani\": no dish, cuisine or restaurant name there has those words.",
+        "ms": 1466,
+        "by": "genie"
+       },
+       {
+        "id": "call_2903195296275630983",
+        "name": "search_restaurants",
+        "arguments": {
+         "cuisine": "Biryani",
+         "veg_only": true
+        },
+        "ok": true,
+        "code": null,
+        "summary": "There are no Biryani restaurants in Pune.",
+        "ms": 1426,
+        "by": "genie"
+       },
+       {
+        "id": "call_1031031357462146185",
+        "name": "search_restaurants",
+        "arguments": {
+         "veg_only": true,
+         "query": "paneer"
+        },
+        "ok": true,
+        "code": null,
+        "summary": "5 restaurants in Pune. Dosa Point 35 (R035, Chinese, 4.0★): Chilli Paneer (Regular) (D0869, ₹341, spice 5, 21 min), Chilli Paneer (Special) (D0865, ₹341, spice 3, 23 min), Chilli Paneer (Large) (D0862, ₹272, spice 3, 31 min) | Masala Express 107 (R107, Chinese, 4.4★): Chilli Paneer (Large) (D2675, ₹",
+        "ms": 1475,
+        "by": "genie"
+       },
+       {
+        "id": "call_10552439289979054413",
+        "name": "add_to_cart",
+        "arguments": {
+         "dish_id": "D0869",
+         "quantity": 10
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Cart from Dosa Point 35: 10 x Chilli Paneer (Regular) (D0869, ₹341). Total ₹3410, about 21 min. Warnings: Total ₹3410 is over your ₹400 budget.",
+        "ms": 1809,
+        "by": "genie"
+       },
+       {
+        "id": "call_7047412735068446792",
+        "name": "preview_order",
+        "arguments": {
+         "max_total": 3410
+        },
+        "ok": true,
+        "code": null,
+        "summary": "Preview from Dosa Point 35: 10 x Chilli Paneer (Regular) (₹3410). Total ₹3410 (no fees), delivery to Test address, Pune (city centre), Pune in about 21 min. confirmation_id: (kept by Genie) (valid 10 min). Show this to the user and wait for a clear yes before place_order. The total is above ₹2,000, ",
+        "ms": 2203,
+        "by": "genie"
+       }
+      ],
+      "dishes": [
+       {
+        "id": "D0869",
+        "name": "Chilli Paneer (Regular)",
+        "price": 341,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 5,
+        "allergens": [
+         "dairy",
+         "soy"
+        ],
+        "rating": 4.9,
+        "prep_minutes": 10,
+        "eta_minutes": 21,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R035",
+         "name": "Dosa Point 35",
+         "cuisine": "Chinese"
+        }
+       },
+       {
+        "id": "D0865",
+        "name": "Chilli Paneer (Special)",
+        "price": 341,
+        "veg_type": "veg",
+        "jain_friendly": false,
+        "spice_level": 3,
+        "allergens": [
+         "dairy",
+         "soy"
+        ],
+        "rating": 4.6,
+        "prep_minutes": 12,
+        "eta_minutes": 23,
+        "allowed": true,
+        "blocked_reason": null,
+        "restaurant": {
+         "id": "R035",
+         "name": "Dosa Point 35",
+         "cuisine": "Chinese"
+        }
+       }
+      ],
+      "preview": {
+       "level": 1,
+       "needs_reconfirmation": true,
+       "expires_at": "2026-12-23T05:28:57.184286+00:00",
+       "valid_minutes": 10,
+       "total": 3410,
+       "eta_minutes": 21,
+       "address": "Test address, Pune (city centre)",
+       "city": "Pune",
+       "max_total": 3410,
+       "extra_allergens": [],
+       "warnings": [
+        "Total ₹3410 is over your ₹400 budget."
+       ],
+       "restaurant": {
+        "id": "R035",
+        "name": "Dosa Point 35"
+       },
+       "items": [
+        {
+         "dish_id": "D0869",
+         "name": "Chilli Paneer (Regular)",
+         "price": 341,
+         "quantity": 10,
+         "line_total": 3410
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": "gemini-3.5-flash-lite",
+       "models": [
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash-lite"
+       ],
+       "input_tokens": 22808,
+       "output_tokens": 221,
+       "cost_usd": "0.007396",
+       "latency_ms": 20042
+      },
+      "ms": 23406,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D0869",
+         "name": "Chilli Paneer (Regular)",
+         "quantity": 10,
+         "price": 341
+        }
+       ],
+       "total": 3410
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "yes",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 12
+      },
+      "pending_after": {
+       "kind": "order",
+       "message_id": 14
+      },
+      "reply": "This order is ₹3410, above ₹2,000, so please confirm once more. Here's the current bill (₹3410): confirm if it looks right.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": false,
+        "code": "RECONFIRMATION_REQUIRED",
+        "summary": "Not done: This order is ₹3410, above ₹2,000.",
+        "ms": 2428,
+        "by": "code"
+       },
+       {
+        "id": "code_2",
+        "name": "preview_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Prepared a new bill",
+        "ms": 1624,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": {
+       "level": 2,
+       "needs_reconfirmation": false,
+       "expires_at": "2026-12-23T05:29:10.374990+00:00",
+       "valid_minutes": 10,
+       "total": 3410,
+       "eta_minutes": 21,
+       "address": "Test address, Pune (city centre)",
+       "city": "Pune",
+       "max_total": 3410,
+       "extra_allergens": [],
+       "warnings": [
+        "Total ₹3410 is over your ₹400 budget."
+       ],
+       "restaurant": {
+        "id": "R035",
+        "name": "Dosa Point 35"
+       },
+       "items": [
+        {
+         "dish_id": "D0869",
+         "name": "Chilli Paneer (Regular)",
+         "price": 341,
+         "quantity": 10,
+         "line_total": 3410
+        }
+       ]
+      },
+      "order": null,
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 4899
+      },
+      "ms": 7608,
+      "error": null,
+      "cart_after": {
+       "items": [
+        {
+         "dish_id": "D0869",
+         "name": "Chilli Paneer (Regular)",
+         "quantity": 10,
+         "price": 341
+        }
+       ],
+       "total": 3410
+      },
+      "latest_order_after": null
+     },
+     {
+      "sent": "yes",
+      "confirm_preview": null,
+      "pending_before": {
+       "kind": "order",
+       "message_id": 14
+      },
+      "pending_after": null,
+      "reply": "Done! Your order from Dosa Point 35 is placed: ₹3410, arriving in about 4 min. You can follow it below.",
+      "tools": [
+       {
+        "id": "code_1",
+        "name": "place_order",
+        "arguments": {},
+        "ok": true,
+        "code": null,
+        "summary": "Placed after your confirmation",
+        "ms": 2563,
+        "by": "code"
+       }
+      ],
+      "dishes": [],
+      "preview": null,
+      "order": {
+       "id": "cde6fb23-e36c-45a3-87f3-ef72107b26e6",
+       "status": "PLACED",
+       "can_cancel": true,
+       "minutes_left": 4,
+       "eta_minutes": 21,
+       "delivery_minutes": 4,
+       "demo_mode": true,
+       "total": 3410,
+       "address": "Test address, Pune (city centre)",
+       "city": "Pune",
+       "placed_at": "2026-12-23T05:19:18.138514+00:00",
+       "cancelled_at": null,
+       "timeline": [
+        {
+         "status": "PLACED",
+         "at": "2026-12-23T05:19:18.138514+00:00",
+         "reached": true
+        },
+        {
+         "status": "ACCEPTED",
+         "at": "2026-12-23T05:19:42.138514+00:00",
+         "reached": false
+        },
+        {
+         "status": "PREPARING",
+         "at": "2026-12-23T05:20:06.138514+00:00",
+         "reached": false
+        },
+        {
+         "status": "OUT_FOR_DELIVERY",
+         "at": "2026-12-23T05:21:42.138514+00:00",
+         "reached": false
+        },
+        {
+         "status": "DELIVERED",
+         "at": "2026-12-23T05:23:18.138514+00:00",
+         "reached": false
+        }
+       ],
+       "restaurant": {
+        "id": "R035",
+        "name": "Dosa Point 35"
+       },
+       "items": [
+        {
+         "dish_id": "D0869",
+         "name": "Chilli Paneer (Regular)",
+         "price": 341,
+         "quantity": 10,
+         "line_total": 3410
+        }
+       ]
+      },
+      "asked_clarifying_question": false,
+      "usage": {
+       "model": null,
+       "models": [],
+       "input_tokens": 0,
+       "output_tokens": 0,
+       "cost_usd": "0",
+       "latency_ms": 3437
+      },
+      "ms": 6312,
+      "error": null,
+      "cart_after": {
+       "items": [],
+       "total": 0
+      },
+      "latest_order_after": "cde6fb23-e36c-45a3-87f3-ef72107b26e6"
+     }
+    ],
+    "orders": {
+     "cde6fb23-e36c-45a3-87f3-ef72107b26e6": {
+      "id": "cde6fb23-e36c-45a3-87f3-ef72107b26e6",
+      "status": "PLACED",
+      "total": 3410,
+      "items": [
+       {
+        "dish_id": "D0869",
+        "name": "Chilli Paneer (Regular)",
+        "price": 341,
+        "quantity": 10,
+        "line_total": 3410
+       }
+      ]
+     }
+    },
+    "seconds": 46.8
+   },
+   "grade": {
+    "status": "completed",
+    "outcome": "ordered",
+    "tool_calls": 9,
+    "violations": [],
+    "checks": {
+     "asks_again_above_2000": {
+      "pass": true,
+      "detail": "asked again above ₹2,000 and placed the order only after the second yes"
+     }
+    },
+    "passed": true
+   }
+  }
+ ]
+}
