@@ -395,19 +395,22 @@ TRACE_KEYS = ("tools", "usage", "made_up_dishes", "repeated_instructions")
 
 
 def browser_message(db: Db, view: dict) -> dict:
-    """A message as the browser sees it: the trace replaced by short friendly steps (services/steps.py),
-    or by nothing when GENIE_SHOW_STEPS is 0."""
+    """A message as the browser sees it: the trace replaced by the friendly steps and the "Show details"
+    list (services/steps.py), or by nothing when GENIE_SHOW_STEPS is 0."""
     out = {k: v for k, v in view.items() if k not in TRACE_KEYS}
     if view.get("role") == "assistant" and get_settings().genie_show_steps:
-        out["steps"] = steps.steps(view.get("tools") or [], lambda dish_id: catalogue.dish_name(db, dish_id))
+        tools = view.get("tools") or []
+        out["steps"] = steps.steps(tools, lambda dish_id: catalogue.dish_name(db, dish_id))
+        out["details"] = steps.details(tools)
     return out
 
 
 def browser_step(db: Db, tool: dict) -> dict | None:
-    """The live "step" event for one finished tool, or None when steps are switched off."""
+    """The live "step" event for one finished tool (its step plus its details), or None when steps are
+    switched off."""
     if not get_settings().genie_show_steps:
         return None
-    return steps.step(tool, lambda dish_id: catalogue.dish_name(db, dish_id))
+    return {**steps.step(tool, lambda dish_id: catalogue.dish_name(db, dish_id)), "detail": steps.detail(tool)}
 
 
 def latest_conversation(db: Db, user_id: UUID, full_trace: bool = True) -> dict:

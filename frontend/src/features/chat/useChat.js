@@ -65,7 +65,14 @@ export function useChat({ onReply } = {}) {
           (type, data) => {
             if (type === "start") started = true;
             else if (type === "text") update((m) => ({ ...m, content: m.content + data.delta }));
-            else if (type === "step") update((m) => ({ ...m, steps: [...(m.steps ?? []), data] }));
+            else if (type === "step") {
+              const { detail, ...shown } = data; // each live step carries its "Show details" entry
+              update((m) => ({
+                ...m,
+                steps: [...(m.steps ?? []), shown],
+                details: detail ? [...(m.details ?? []), detail] : m.details,
+              }));
+            }
             else if (type === "cart_updated") refreshCart();
             else if (type === "done") {
               update(() => ({ ...data.message, key: reply.key }));

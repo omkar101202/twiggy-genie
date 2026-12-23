@@ -4,6 +4,7 @@ import PreviewCard from "./PreviewCard.jsx";
 import QuestionButtons from "./QuestionButtons.jsx";
 import { displayText } from "./replyText.js";
 import StepLine from "./StepLine.jsx";
+import ToolDetails from "./ToolDetails.jsx";
 
 function Typing() {
   return (
@@ -56,6 +57,7 @@ export default function MessageBubble({
         )}
         {message.order && <OrderCard key={`${message.order.id}-${orderLive}`} order={message.order} live={orderLive} />}
         <StepLine steps={message.steps} />
+        <ToolDetails details={message.details} />
       </div>
     </div>
   );
