@@ -8,14 +8,25 @@ import MessageList from "./MessageList.jsx";
 import { reorderText } from "./OrderAgainChips.jsx";
 import { useChat } from "./useChat.js";
 import { useDeveloperView } from "./useDeveloperView.js";
+import { QUESTION_KINDS } from "./QuestionButtons.jsx";
+import SpeakerToggle from "./voice/SpeakerToggle.jsx";
+import { useSpeechOutput } from "./voice/useSpeechOutput.js";
 
 // Genie: the conversation on the left, the live cart on the right.
+// A reply is read aloud (its server-made `spoken` text only) when the speaker switch is on, or always
+// when the message was sent by voice.
 export default function ChatPage() {
-  const chat = useChat();
+  const speaker = useSpeechOutput();
+  const chat = useChat({
+    onReply: (message, options = {}) => {
+      if (message?.spoken && (speaker.on || options.byVoice)) speaker.speak(message.spoken);
+    },
+  });
   const [developerView, toggleDeveloperView] = useDeveloperView();
   const [editing, setEditing] = useState(0); // counts Edit presses, to focus the input each time
 
   async function send(text, options) {
+    speaker.stop();
     setEditing(0);
     return chat.send(text, options);
   }
@@ -29,6 +40,7 @@ export default function ChatPage() {
             <p className="text-xs text-gray-500">Finds food, fills your cart, and orders only after you say yes.</p>
           </div>
           <div className="flex items-center gap-4">
+            <SpeakerToggle speaker={speaker} />
             <label className="flex cursor-pointer items-center gap-1.5 text-xs text-gray-400" title="Show tool details">
               <input type="checkbox" checked={developerView} onChange={toggleDeveloperView} className="accent-orange-600" />
               Developer view
@@ -59,6 +71,8 @@ export default function ChatPage() {
           />
           <ChatInput
             onSend={send}
+            onListen={speaker.stop}
+            holdVoice={chat.pending?.kind === "order" || QUESTION_KINDS.includes(chat.pending?.kind)}
             disabled={chat.sending || chat.loading}
             focusSignal={editing}
             placeholder={editing ? "Tell Genie what to change…" : undefined}

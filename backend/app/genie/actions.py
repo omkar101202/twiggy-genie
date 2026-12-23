@@ -7,6 +7,8 @@
 - cancel / replace: a clear yes -> cancel_order / add_to_cart with replace_cart, as asked.
 - declined: a clear no (or the No button) -> nothing happens.
 - stale_question: Yes / No on a question that is no longer open -> nothing happens, and the reply says so.
+- held:     a message the mic sent by itself while a question was open -> nothing happens; the question
+            stays open and the reply says how to answer it.
 - reorder:  an "Order again" chip -> add_to_cart of that dish (one).
 - repeat_last: "same as last time" -> the latest order that wasn't cancelled. If every dish can be ordered,
             they are added and the bill is shown (today's prices); otherwise nothing is added, the reply says
@@ -31,6 +33,11 @@ STALE_REASONS = {
 }
 OUTDATED = "That preview is out of date, so I didn't place it."
 STALE_QUESTION = "That question is no longer open, so I didn't change anything. Tell me what you'd like."
+HELD = {  # a message the mic sent by itself while a question was open: it answers nothing
+    "order": "I heard you, but I didn't place anything. To order, tap Confirm on the bill, or type yes and press Send.",
+    "other": "I heard you, but I didn't change anything. Tap Yes or No under my question, or type your answer "
+             "and press Send.",
+}
 DECLINED = {
     "order": "Okay, I won't place it. Your cart is still here whenever you're ready.",
     "cancel": "Okay, I won't cancel it. Your order carries on as before.",
@@ -234,6 +241,9 @@ async def run_action(action: str, pending: dict | None, tools: McpToolClient, tu
         return
     if action == "stale_question":
         yield steps.say(STALE_QUESTION)
+        return
+    if action == "held":
+        yield steps.say(HELD["order" if pending["kind"] == "order" else "other"])
         return
     several = bool(pending and pending.get("items"))
     flow = {"place": lambda: _place(steps, pending), "outdated": lambda: _new_preview(steps, OUTDATED),

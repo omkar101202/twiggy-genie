@@ -27,10 +27,12 @@ function parseEvent(block) {
 // reorderDish: an "Order again" chip's dish id. Only the id is sent; the server writes the shown text.
 // answer / answerTo: a Yes / No button ("yes" | "no") and the reply id of the question it answers.
 // A refusal before streaming (too long, too fast, usage limit) throws an ApiError instead.
-export async function sendMessage(message, onEvent, { confirmPreview, reorderDish, answer, answerTo } = {}) {
+// voiceAuto: the mic sent this message by itself; the server never lets it answer a pending question.
+export async function sendMessage(message, onEvent, { confirmPreview, reorderDish, answer, answerTo, voiceAuto } = {}) {
   const body = reorderDish != null ? { reorder_dish: reorderDish }
     : confirmPreview != null ? { message, confirm_preview: confirmPreview }
-    : answer != null ? { answer, answer_to: answerTo } : { message };
+    : answer != null ? { answer, answer_to: answerTo }
+    : voiceAuto ? { message, voice_auto: true } : { message };
   let res;
   try {
     res = await fetch("/api/chat", {

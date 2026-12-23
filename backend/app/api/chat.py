@@ -28,6 +28,7 @@ class ChatIn(BaseModel):
     reorder_dish: StrictStr | None = None  # an "Order again" chip's dish id; the shown text is written by the server
     answer: Literal["yes", "no"] | None = None  # a Yes / No button under Genie's question
     answer_to: StrictInt | None = None  # the reply id of that question
+    voice_auto: StrictBool = False  # the mic sent this message by itself: it never answers a pending question
 
     @model_validator(mode="after")
     def _answer_has_question(self):
@@ -65,7 +66,7 @@ async def send(body: ChatIn, request: Request, user: User = Depends(cookie_or_to
     message = (chat.CONFIRM_TEXT if confirm is not None else None if reorder is not None
                else chat.ANSWER_TEXT[answer[0]] if answer else chat.check_message(body.message))
     start = await run_in_db(app, lambda db: chat.start_turn(db, user_id, message, body.new_conversation, confirm,
-                                                            reorder, answer))
+                                                            reorder, answer, body.voice_auto))
     return StreamingResponse(stream_turn(app, str(request.base_url), llm, start, start.message),
                              media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

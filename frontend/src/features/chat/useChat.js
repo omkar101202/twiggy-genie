@@ -10,8 +10,12 @@ const key = () => `local-${++nextKey}`;
 // cart tool runs, the cart reloads from GET /api/cart.
 // `pending` is the server's word on what the next message may say yes to: {kind, message_id} or null.
 // The server forgets it as soon as a message arrives, so it is cleared here on sending too.
-export function useChat() {
+// onReply(message, options): a new reply finished (saved), with the options it was sent with, so the
+// page can read its `spoken` text aloud. Not called for history loaded from the server.
+export function useChat({ onReply } = {}) {
   const { refresh: refreshCart } = useCart();
+  const onReplyRef = useRef(onReply);
+  onReplyRef.current = onReply;
   const [messages, setMessages] = useState([]);
   const [pending, setPending] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -67,11 +71,13 @@ export function useChat() {
             else if (type === "done") {
               update(() => ({ ...data.message, key: reply.key }));
               setPending(data.pending ?? null);
+              onReplyRef.current?.(data.message, options);
             } else if (type === "error") {
               ok = false;
               setPending(data.pending ?? null);
               if (data.saved) {
                 update(() => ({ ...data.saved, key: reply.key, failed: true }));
+                onReplyRef.current?.(data.saved, options);
               } else {
                 removeBoth(); // nothing was saved, so nothing half-finished stays on screen
                 setError({ message: data.error.message, nextStep: data.error.next_step });

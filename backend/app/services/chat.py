@@ -16,6 +16,8 @@
   count only for the question that is still open; an older one does nothing. A yes to a question may also
   name what it asks about ("ye thali order kar do"). When Genie has to ask the same thing again, its reply
   says how to answer.
+- A message the mic sent by itself (voice_auto) never answers a pending question: nothing is placed,
+  cancelled, replaced or added, the question stays open on its own reply, and Genie says how to answer.
 - Allergens the user says to avoid in a typed message ("doodh se allergy hai", "no peanuts") are added to
   the cart's chat allergens by code, whatever the model does (guardrails/requests.stated_allergens).
 - A turn is saved only when it finished: the user's message and Genie's reply, together, with the tool
@@ -30,6 +32,8 @@
   the conversation) loses the sentences naming it before it is saved or shown; if nothing honest is left,
   or the rest still asks something, it becomes a "couldn't find it" question.
 - Genie never repeats its instructions: a reply copying them loses those sentences (guardrails/replies.py).
+- Each reply carries `spoken`, the only text the browser reads aloud (services/speech.py): no ids, ₹ as
+  rupees, and for a bill its total, delivery time and how to confirm.
 """
 import logging
 import re
@@ -47,7 +51,7 @@ from app.db.models import Conversation, Message
 from app.guardrails import requests as request_rules
 from app.guardrails.replies import Instructions, sentences
 from app.services import cart as carts
-from app.services import catalogue, consent, profiles, suggestions
+from app.services import catalogue, consent, profiles, speech, suggestions
 
 MAX_MESSAGE_CHARS = 1000
 MAX_CARDS = 6
@@ -106,6 +110,7 @@ class TurnStart:
     past_orders: str = "none"  # the last orders that weren't cancelled, as data for the model
     past_dishes: set[str] = field(default_factory=set)  # their dish ids, which Genie may name
     asked_before: str | None = None  # the kind of question this message didn't clearly answer
+    keep_pending: dict | None = None  # the question stays open as it was (a message the mic sent by itself)
 
 
 def check_message(message) -> str:
@@ -206,14 +211,16 @@ def decide(pending: dict | None, message: str, confirm_preview: int | None,
 
 def start_turn(db: Db, user_id: UUID, message: str | None, start_new: bool = False,
                confirm_preview: int | None = None, reorder_dish: str | None = None,
-               answer: tuple[str, int] | None = None) -> TurnStart:
+               answer: tuple[str, int] | None = None, voice_auto: bool = False) -> TurnStart:
     """Checks everything before anything runs. Raises AppError; nothing is spent on a refusal.
     Takes the pending question off the conversation: only this message can answer it.
 
     reorder_dish: an "Order again" chip. The dish must be in the user's orders that weren't cancelled;
     the message shown is written here ("Order Masala Dosa from Dosa Darbar 58 again"), without the id.
     "Same as last time" and the like (guardrails/requests.py) are handled by code, not the model.
-    answer: a Yes / No button ("yes" or "no", the reply id); the message is "Yes" or "No"."""
+    answer: a Yes / No button ("yes" or "no", the reply id); the message is "Yes" or "No".
+    voice_auto: the mic sent this message by itself. It never answers a pending question: the question
+    stays open as it was, and the reply says to tap Confirm / Yes / No or press Send."""
     profile = profiles.get_profile(db, user_id)
     chip = suggestions.reorder_dish(db, user_id, reorder_dish) if reorder_dish is not None else None
     if chip:
@@ -227,6 +234,10 @@ def start_turn(db: Db, user_id: UUID, message: str | None, start_new: bool = Fal
         carts.add_extra_allergens(db, profile, stated)
     pending, conv.pending = conv.pending, None
     asked_before = None
+    if typed and voice_auto and pending:
+        conv.pending = pending  # still open, still answered by its own card or a typed message
+        return TurnStart(conv.id, user_id, [], _profile_view(profile), carts.get(db, profile), action="held",
+                         pending=pending, message=message, keep_pending=pending)
     if chip:
         action, note, pending = "reorder", None, {"kind": "reorder", **chip}
     else:
@@ -345,7 +356,10 @@ def save_turn(db: Db, start: TurnStart, message: str, reply: str, tools: list[di
     db.flush()
     db.refresh(reply_msg, ["created_at"])
     conv = db.get(Conversation, start.conversation_id, with_for_update=True)
-    conv.pending = {**pending, "message_id": reply_msg.id} if pending else None
+    if start.keep_pending:  # the question stays on the reply that asked it
+        conv.pending = start.keep_pending
+    else:
+        conv.pending = {**pending, "message_id": reply_msg.id} if pending else None
     db.flush()
     return {"message": _message_view(reply_msg), "pending": pending_view(conv.pending)}
 
@@ -365,6 +379,8 @@ def _message_view(m: Message) -> dict:
         view["made_up_dishes"] = trace["made_up_dishes"]
     if trace.get("repeated_instructions"):
         view["repeated_instructions"] = True
+    if m.role == "assistant":  # what the browser may read aloud: built here, never from the trace
+        view["spoken"] = speech.spoken_text(m.content, trace.get("preview"))
     if m.role == "assistant":  # who answered and what it cost (no model and 0 when code answered)
         view["usage"] = {"model": m.model, "models": [c["model"] for c in trace.get("llm_calls", [])],
                          "input_tokens": m.input_tokens or 0, "output_tokens": m.output_tokens or 0,
