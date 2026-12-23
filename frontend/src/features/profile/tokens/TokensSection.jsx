@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import Button from "../../../components/ui/Button.jsx";
 import Card from "../../../components/ui/Card.jsx";
 import ErrorMessage from "../../../components/ui/ErrorMessage.jsx";
@@ -9,8 +10,17 @@ import TokenRow from "./TokenRow.jsx";
 import { useTokens } from "./useTokens.js";
 
 // Bottom of the Profile page, closed by default: create, copy and revoke keys for the user's own AI app.
+// /profile#connect (the footer's "Connect your AI assistant") opens it and scrolls to it.
 export default function TokensSection() {
-  const [open, setOpen] = useState(false);
+  const { hash } = useLocation();
+  const [open, setOpen] = useState(hash === "#connect");
+  const box = useRef(null);
+  useEffect(() => {
+    if (hash === "#connect") {
+      setOpen(true);
+      box.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [hash]);
   const { tokens, error, created, dismissCreated, create, revoke } = useTokens(open);
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
@@ -25,6 +35,7 @@ export default function TokensSection() {
 
   return (
     <Card className="mt-6 max-w-xl">
+      <span id="connect" ref={box} className="block scroll-mt-24" />
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

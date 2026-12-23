@@ -1,20 +1,22 @@
 import { Link } from "react-router-dom";
 import { useCart } from "./useCart.js";
 
-// Header link to the cart with the number of items.
+// Header cart icon with the number of items.
 export default function CartButton() {
   const { cart } = useCart();
   const count = cart?.item_count ?? 0;
   return (
     <Link
       to="/cart"
-      className="relative flex items-center gap-1 text-sm font-medium text-gray-700 hover:text-orange-600"
+      className="relative flex h-9 w-9 items-center justify-center rounded-full text-lg hover:bg-orange-50"
       aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
+      title="Cart"
     >
-      <span className="text-lg">🛒</span>
-      <span>Cart</span>
+      🛒
       {count > 0 && (
-        <span className="absolute -right-3 -top-2 rounded-full bg-orange-600 px-1.5 text-xs font-bold text-white">{count}</span>
+        <span className="absolute -right-1 -top-1 min-w-[1.1rem] rounded-full bg-orange-600 px-1 text-center text-[10px] font-bold leading-4 text-white">
+          {count}
+        </span>
       )}
     </Link>
   );

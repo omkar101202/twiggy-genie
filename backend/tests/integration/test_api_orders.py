@@ -169,6 +169,22 @@ def test_order_keeps_the_address_coordinates_and_prices_fixed_at_preview(client,
     assert ok(c.get(f"/api/orders/{order['id']}"))["items"][0]["price"] == p["items"][0]["price"]
 
 
+def test_the_order_page_gets_both_ends_of_the_delivery_and_only_for_its_owner(client, conn):
+    c, d = cart_with(client, conn)
+    order = ok(place(c, ok(preview(c))["confirmation_id"]))
+    shop = conn.execute(text("SELECT r.lat, r.lng FROM restaurants r JOIN dishes d ON d.restaurant_id = r.id "
+                             "WHERE d.id = :d"), {"d": d}).one()
+    home = conn.execute(text("SELECT lat, lng FROM orders WHERE id = :o"), {"o": order["id"]}).one()
+    m = ok(c.get(f"/api/orders/{order['id']}"))["map"]
+    assert m["restaurant"] == {"lat": float(shop.lat), "lng": float(shop.lng)}
+    assert m["delivery"] == {"lat": float(home.lat), "lng": float(home.lng)}
+    assert isinstance(m["distance_km"], float) and 0 <= m["distance_km"] < 100
+    assert order["map"] == m and ok(c.get("/api/orders"))[0]["map"] == m
+    other = user_with(client, email="map-other@example.com")
+    r = other.get(f"/api/orders/{order['id']}")
+    assert r.status_code == 404 and code(r) == "ORDER_NOT_FOUND" and "lat" not in r.text
+
+
 def test_fake_id_is_not_found(client, conn):
     c, _ = cart_with(client, conn)
     for fake in ("cf_does-not-exist", "x", "cf_" + "a" * 200):

@@ -67,8 +67,18 @@ def tap_chip(chat, dish_id, **extra):
     return done(parse_sse(r.text))
 
 
-def tools(saved):
-    return [(t["name"], t["by"], t["ok"]) for t in saved["message"]["tools"]]
+def trace(conn, email):
+    """The full tool trace saved for the user's latest Genie reply. A browser (login cookie) gets only the
+    short steps, so the trace is read where it is kept: in the database."""
+    saved = conn.execute(text(
+        "SELECT m.tool_trace FROM messages m JOIN conversations c ON c.id = m.conversation_id "
+        "JOIN users u ON u.id = c.user_id WHERE u.email = :e AND m.role = 'assistant' "
+        "ORDER BY m.id DESC LIMIT 1"), {"e": email}).scalar_one()
+    return (saved or {}).get("tools", [])
+
+
+def tools(conn, email):
+    return [(t["name"], t["by"], t["ok"]) for t in trace(conn, email)]
 
 
 # --- the chips ----------------------------------------------------------------------------------
@@ -132,8 +142,9 @@ def test_a_chip_shows_a_sentence_without_the_id_and_adds_the_dish_without_the_mo
     history = chat.history()["messages"]
     assert history[-2]["content"] == f"Order {a['name']} from {rname} again"
     assert a["id"] not in history[-2]["content"] and "D9999" not in history[-2]["content"]
-    assert fake.calls == [] and tools(saved) == [("add_to_cart", "code", True)]
-    assert saved["message"]["tools"][0]["summary"] == "Added from your past orders"
+    assert fake.calls == [] and tools(conn, "chip@example.com") == [("add_to_cart", "code", True)]
+    assert trace(conn, "chip@example.com")[0]["summary"] == "Added from your past orders"
+    assert "tools" not in saved["message"]
     assert [i["dish_id"] for i in chat.cart()["items"]] == [a["id"]]
 
 
@@ -175,8 +186,8 @@ def test_same_as_last_time_adds_the_whole_order_and_shows_the_bill_then_yes_plac
     chat = ChatClient(me)
     saved = done(chat.send("same as last time please"))
     assert fake.calls == []
-    assert tools(saved) == [("add_to_cart", "code", True), ("add_to_cart", "code", True),
-                            ("preview_order", "code", True)]
+    assert tools(conn, "usual@example.com") == [("add_to_cart", "code", True), ("add_to_cart", "code", True),
+                                                ("preview_order", "code", True)]
     assert saved["pending"]["kind"] == "order" and saved["message"]["preview"]["total"] == 2 * a["price"] + b["price"]
     assert saved["message"]["content"].startswith(f"Added your last order from {rname}: 2 x {a['name']}, 1 x {b['name']}.")
     placed = done(chat.send("yes"))
@@ -205,7 +216,7 @@ def test_if_some_dishes_cant_be_ordered_nothing_is_added_until_the_user_says_yes
     genie()
     chat = ChatClient(me)
     asked = done(chat.send("repeat my last order"))
-    assert asked["message"]["tools"] == [] and chat.cart()["items"] == []  # nothing added silently
+    assert trace(conn, "partial@example.com") == [] and chat.cart()["items"] == []  # nothing added silently
     assert b["name"] in asked["message"]["content"] and "peanut" in asked["message"]["content"]
     assert f"Should I add the rest: 1 x {a['name']}?" in asked["message"]["content"]
     assert asked["pending"]["kind"] == "repeat"
@@ -268,7 +279,8 @@ def test_asking_about_the_last_order_is_not_a_repeat(client, conn, genie):
     order(me, conn, (a, 1))
     fake = genie({"tools": [("track_order", {})]}, {"text": "It's on its way."})
     saved = done(ChatClient(me).send("track my last order"))
-    assert len(fake.calls) == 2 and saved["message"]["tools"][0]["name"] == "track_order"
+    assert len(fake.calls) == 2 and trace(conn, "track@example.com")[0]["name"] == "track_order"
+    assert [s["text"] for s in saved["message"]["steps"]] == ["Checked your order"]
 
 
 # --- what Genie sees for a vague request -----------------------------------------------------------

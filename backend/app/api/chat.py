@@ -2,6 +2,7 @@
 
 Both accept the login cookie or a user's access token. Every check happens before streaming starts, so a
 refusal (empty or long message, too fast, spend cap, no profile) is a normal JSON error.
+Only access tokens get the full tool trace; the browser gets short friendly steps (GENIE_SHOW_STEPS).
 """
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
@@ -47,8 +48,8 @@ def get_llm() -> GeminiClient:
 
 
 @router.get("")
-def latest(user: User = Depends(cookie_or_token_user), db=DbDep):
-    return chat.latest_conversation(db, user.id)
+def latest(request: Request, user: User = Depends(cookie_or_token_user), db=DbDep):
+    return chat.latest_conversation(db, user.id, full_trace=request.state.by_token)
 
 
 @router.post("")
@@ -67,6 +68,6 @@ async def send(body: ChatIn, request: Request, user: User = Depends(cookie_or_to
                else chat.ANSWER_TEXT[answer[0]] if answer else chat.check_message(body.message))
     start = await run_in_db(app, lambda db: chat.start_turn(db, user_id, message, body.new_conversation, confirm,
                                                             reorder, answer, body.voice_auto))
-    return StreamingResponse(stream_turn(app, llm, start, start.message),
+    return StreamingResponse(stream_turn(app, llm, start, start.message, full_trace=request.state.by_token),
                              media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

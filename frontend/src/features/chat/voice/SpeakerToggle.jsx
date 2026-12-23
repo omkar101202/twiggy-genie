@@ -1,11 +1,16 @@
-// "🔊 Read replies" in the Genie header. Off by default. Replies to a message sent by voice are read
-// aloud even when it is off; typed messages follow the switch.
+import IconButton from "../IconButton.jsx";
+
+// A small speaker icon in the Genie header: reads replies aloud when on. Off by default. Replies to a
+// message sent by voice are read aloud even when it is off; typed messages follow the switch.
 export default function SpeakerToggle({ speaker }) {
   if (!speaker.supported) return null;
   return (
-    <label className="flex cursor-pointer items-center gap-1.5 text-xs text-gray-500" title="Read Genie's replies aloud">
-      <input type="checkbox" checked={speaker.on} onChange={speaker.toggle} className="accent-orange-600" />
-      🔊 Read replies
-    </label>
+    <IconButton
+      label={speaker.on ? "Reading replies aloud: tap to stop" : "Read replies aloud"}
+      pressed={speaker.on}
+      onClick={speaker.toggle}
+    >
+      {speaker.on ? "🔊" : "🔈"}
+    </IconButton>
   );
 }

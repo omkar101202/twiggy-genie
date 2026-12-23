@@ -237,6 +237,7 @@ def test_full_order_search_menu_add_view_preview_place_track_cancel(conn, eval_m
     assert m.ok("view_cart")["items"] == []
 
     assert m.ok("track_order")["id"] == order["id"]  # latest by default
+    assert "map" not in m.ok("track_order") and "map" not in order  # the drawn map is for the order page only
     assert m.ok("track_order", order_id=order["id"])["status"] == "PLACED"
     cancelled = m.ok("cancel_order", order_id=order["id"])
     assert cancelled["status"] == "CANCELLED"

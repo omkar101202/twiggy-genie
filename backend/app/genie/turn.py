@@ -3,6 +3,8 @@
 Events: start, text (as it is written), tool_call, tool_result, cart_updated (reload GET /api/cart),
 then done ({"message": the saved reply, "pending": what the next message may say yes to}) or error
 (a friendly message in the usual error format).
+A browser (login cookie) gets "step" events instead of tool_call / tool_result, and the saved reply
+without its trace (services/chat.browser_message). Access tokens get everything above.
 
 A turn is either the user's answer to a pending question, run by code with fixed replies and no model
 (genie/actions.py), or a normal turn with the model (genie/loop.py).
@@ -46,7 +48,27 @@ async def _events(app, llm, tools: McpToolClient, start: chat.TurnStart, message
         yield e
 
 
-async def stream_turn(app, llm, start: chat.TurnStart, message: str) -> AsyncIterator[str]:
+async def _for_browser(app, event: str, data: dict) -> tuple[str, dict] | None:
+    """The browser never sees tool calls or results: a finished tool becomes one short "step"
+    (or nothing when GENIE_SHOW_STEPS is 0). Other events pass through."""
+    if event == "tool_call":
+        return None
+    if event == "tool_result":
+        step = await run_in_db(app, lambda db: chat.browser_step(db, data))
+        return ("step", step) if step else None
+    return event, data
+
+
+async def _saved_for_browser(app, saved: dict | None) -> dict | None:
+    if saved is None:
+        return None
+    message = await run_in_db(app, lambda db: chat.browser_message(db, saved["message"]))
+    return {**saved, "message": message}
+
+
+async def stream_turn(app, llm, start: chat.TurnStart, message: str, full_trace: bool = True) -> AsyncIterator[str]:
+    """full_trace: an access token's view (tool_call / tool_result events and the trace in the saved reply).
+    False is the browser's view: "step" events and steps only."""
     started = time.perf_counter()
     yield sse("start", {"conversation_id": str(start.conversation_id)})
     turn, key, tools, failure = Turn(), None, None, None
@@ -54,7 +76,9 @@ async def stream_turn(app, llm, start: chat.TurnStart, message: str) -> AsyncIte
         key = await run_in_db(app, lambda db: tokens.create_internal(db, start.user_id))
         tools = McpToolClient(app, key["token"])
         async for event, data in _events(app, llm, tools, start, message, turn):
-            yield sse(event, data)
+            shown = (event, data) if full_trace else await _for_browser(app, event, data)
+            if shown:
+                yield sse(*shown)
     except LLMUnavailable as e:
         failure = e
         log.warning("Genie turn failed: %s %s", type(e).__name__, getattr(e, "reason", e))
@@ -85,7 +109,7 @@ async def stream_turn(app, llm, start: chat.TurnStart, message: str) -> AsyncIte
             log.error("Saving a Genie turn failed: %s", type(e).__name__)
             yield sse("error", {**_body(chat.FAILED), "saved": None, "pending": None})
             return
-        yield sse("done", saved)
+        yield sse("done", saved if full_trace else await _saved_for_browser(app, saved))
         return
     saved = None
     if turn.tools:  # tools ran, so the cart may have changed: keep an honest record, never half an answer
@@ -95,6 +119,12 @@ async def stream_turn(app, llm, start: chat.TurnStart, message: str) -> AsyncIte
                 turn.cards, turn.pending))
         except Exception as e:
             log.error("Saving a failed Genie turn failed: %s", type(e).__name__)
+    if not full_trace:
+        try:
+            saved = await _saved_for_browser(app, saved)
+        except Exception as e:
+            log.error("Preparing a failed Genie turn failed: %s", type(e).__name__)
+            saved = None
     # The model being unavailable (quota, overload, timeout) is told apart from a fault in Genie itself.
     error = chat.UNAVAILABLE if isinstance(failure, LLMUnavailable) else chat.FAILED
     yield sse("error", {**_body(error), "saved": saved["message"] if saved else None,

@@ -28,10 +28,13 @@ def _bearer(request: Request) -> str | None:
 
 def cookie_or_token_user(request: Request, db: Db = DbDep) -> User:
     """For /api/chat: the login cookie, or a user's access token (eval scripts use eval tokens).
-    Genie's own internal keys are refused here, so a turn can never start another turn."""
+    Genie's own internal keys are refused here, so a turn can never start another turn.
+    request.state.by_token says which was used: the full tool trace goes only to access tokens (by_token)."""
     user = service.user_for_session(db, request.cookies.get(SESSION_COOKIE))
+    request.state.by_token = False
     if user is None and (raw := _bearer(request)):
         user = tokens.user_for_token(db, raw, allow_internal=False)
+        request.state.by_token = user is not None
     if user is None:
         raise AppError("NOT_AUTHENTICATED", "You are not logged in.",
                        "Log in, or send an access token as \"Authorization: Bearer <token>\".", status=401)

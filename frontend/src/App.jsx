@@ -13,6 +13,16 @@ import OrderPage from "./features/orders/OrderPage.jsx";
 import OrdersPage from "./features/orders/OrdersPage.jsx";
 import ProfilePage from "./features/profile/ProfilePage.jsx";
 import SearchPage from "./features/search/SearchPage.jsx";
+import HowItWorksPage from "./features/about/HowItWorksPage.jsx";
+import Loading from "./components/ui/Loading.jsx";
+import { useAuth } from "./features/auth/useAuth.js";
+
+// A public page: with the header when logged in, without it otherwise.
+function AnyLayout({ children }) {
+  const { user, checking } = useAuth();
+  if (checking) return <Loading />;
+  return user ? <AppLayout>{children}</AppLayout> : <GuestLayout>{children}</GuestLayout>;
+}
 
 // Which page shows at which address. Each page lives in its own features/ folder.
 export default function App() {
@@ -118,6 +128,7 @@ export default function App() {
           </GuestOnly>
         }
       />
+      <Route path="/how-it-works" element={<AnyLayout><HowItWorksPage /></AnyLayout>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

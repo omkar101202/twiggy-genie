@@ -3,6 +3,7 @@ import Card from "../../components/ui/Card.jsx";
 import ErrorMessage from "../../components/ui/ErrorMessage.jsx";
 import Loading from "../../components/ui/Loading.jsx";
 import CancelOrderButton from "./CancelOrderButton.jsx";
+import DeliveryMap from "./DeliveryMap.jsx";
 import OrderItems from "./OrderItems.jsx";
 import OrderTimeline from "./OrderTimeline.jsx";
 import StatusBadge from "./StatusBadge.jsx";
@@ -37,6 +38,12 @@ export default function OrderPage() {
           </p>
         )}
       </div>
+
+      {order.status !== "CANCELLED" && (
+        <div className="mt-5">
+          <DeliveryMap order={order} />
+        </div>
+      )}
 
       <div className="mt-6">
         <OrderTimeline timeline={order.timeline} status={order.status} />

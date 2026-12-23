@@ -51,7 +51,7 @@ from app.db.models import Conversation, Message
 from app.guardrails import requests as request_rules
 from app.guardrails.replies import Instructions, sentences
 from app.services import cart as carts
-from app.services import catalogue, consent, profiles, speech, suggestions
+from app.services import catalogue, consent, profiles, speech, steps, suggestions
 
 MAX_MESSAGE_CHARS = 1000
 MAX_CARDS = 6
@@ -389,12 +389,36 @@ def _message_view(m: Message) -> dict:
     return view
 
 
-def latest_conversation(db: Db, user_id: UUID) -> dict:
-    """The user's latest conversation, its messages in the order they were written, and what is pending."""
+# Kept from the browser (login cookie): the full tool trace, which models answered and their cost and timings.
+# Access tokens (eval scripts and other clients) get them; the trace is always saved in the database.
+TRACE_KEYS = ("tools", "usage", "made_up_dishes", "repeated_instructions")
+
+
+def browser_message(db: Db, view: dict) -> dict:
+    """A message as the browser sees it: the trace replaced by short friendly steps (services/steps.py),
+    or by nothing when GENIE_SHOW_STEPS is 0."""
+    out = {k: v for k, v in view.items() if k not in TRACE_KEYS}
+    if view.get("role") == "assistant" and get_settings().genie_show_steps:
+        out["steps"] = steps.steps(view.get("tools") or [], lambda dish_id: catalogue.dish_name(db, dish_id))
+    return out
+
+
+def browser_step(db: Db, tool: dict) -> dict | None:
+    """The live "step" event for one finished tool, or None when steps are switched off."""
+    if not get_settings().genie_show_steps:
+        return None
+    return steps.step(tool, lambda dish_id: catalogue.dish_name(db, dish_id))
+
+
+def latest_conversation(db: Db, user_id: UUID, full_trace: bool = True) -> dict:
+    """The user's latest conversation, its messages in the order they were written, and what is pending.
+    full_trace=False is the browser's view (browser_message)."""
     conv = _latest(db, user_id)
     if conv is None:
         return {"conversation_id": None, "messages": [], "pending": None}
     rows = db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.role.in_(("user", "assistant")))
                       .order_by(Message.id.desc()).limit(SHOWN_MESSAGES)).all()
-    return {"conversation_id": str(conv.id), "messages": [_message_view(m) for m in reversed(rows)],
+    views = [_message_view(m) for m in reversed(rows)]
+    return {"conversation_id": str(conv.id),
+            "messages": views if full_trace else [browser_message(db, v) for v in views],
             "pending": pending_view(conv.pending)}

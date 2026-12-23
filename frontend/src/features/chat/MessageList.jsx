@@ -36,7 +36,7 @@ function liveOrderKeys(messages) {
 
 // The scrolling list of messages; keeps the newest in view.
 export default function MessageList({
-  messages, pending, onPick, onReorder, onConfirm, onAnswer, onEdit, busy, developerView = false,
+  messages, pending, onPick, onReorder, onConfirm, onAnswer, onEdit, busy,
 }) {
   const end = useRef(null);
   useEffect(() => {
@@ -51,7 +51,6 @@ export default function MessageList({
         <MessageBubble
           key={m.key}
           message={m}
-          developerView={developerView}
           previewCurrent={pending?.kind === "order" && pending.message_id === m.id}
           questionOpen={QUESTION_KINDS.includes(pending?.kind) && pending.message_id === m.id}
           orderLive={live.has(m.key)}

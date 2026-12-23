@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import Button from "../../components/ui/Button.jsx";
 import MicButton from "./voice/MicButton.jsx";
 import MicHint, { useMicHint } from "./voice/MicHint.jsx";
 import { useSpeechInput } from "./voice/useSpeechInput.js";
@@ -8,6 +7,7 @@ export const MAX_CHARS = 1000; // the server refuses longer messages
 const DEFAULT_PLACEHOLDER = "Ask Genie, e.g. “something spicy under ₹300”";
 const AUTO_SEND_SECONDS = 2;
 
+// One rounded box: 🎤 inside on the left, the round send button inside on the right.
 // Enter sends, Shift+Enter starts a new line. If the message didn't go through, the text stays.
 // Each change of `focusSignal` puts the cursor in the box (e.g. after Edit on a bill).
 // The mic fills the box. When you stop talking it sends by itself after AUTO_SEND_SECONDS, unless you
@@ -31,6 +31,7 @@ export default function ChatInput({
   });
   const hint = useMicHint();
   const wasListening = useRef(false);
+  const rows = Math.min(5, Math.max(1, text.split("\n").length)); // grows with Shift+Enter lines
 
   useEffect(() => {
     if (focusSignal) box.current?.focus();
@@ -99,14 +100,14 @@ export default function ChatInput({
         <p className="text-xs text-gray-500">Genie is waiting for your answer: check it, then press Send.</p>
       )}
       <form
-        className="flex items-end gap-2"
+        className="flex items-end gap-1 rounded-3xl border border-gray-300 bg-white py-1 pl-1.5 pr-1.5 focus-within:border-orange-500 focus-within:ring-1 focus-within:ring-orange-500"
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
         {mic.supported && <MicButton mic={mic} disabled={disabled} onStart={listen} />}
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <textarea
             ref={box}
             value={text}
@@ -124,21 +125,27 @@ export default function ChatInput({
               }
             }}
             maxLength={MAX_CHARS}
-            rows={2}
+            rows={rows}
             placeholder={mic.listening ? "Listening…" : placeholder}
             aria-label="Message to Genie"
-            className="w-full resize-none rounded-xl border border-gray-300 px-3 py-2 focus:border-orange-500 focus:outline-none"
+            className="block max-h-40 w-full resize-none bg-transparent px-2 py-2 text-sm focus:outline-none"
           />
-          {text.length > MAX_CHARS * 0.8 && (
-            <p className="text-right text-xs text-gray-400">
-              {text.length}/{MAX_CHARS}
-            </p>
-          )}
         </div>
-        <Button type="submit" disabled={disabled || !text.trim()} className="mb-2">
-          {disabled ? "…" : "Send"}
-        </Button>
+        <button
+          type="submit"
+          disabled={disabled || !text.trim()}
+          aria-label="Send"
+          title="Send (Enter). Shift+Enter adds a new line."
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-600 text-white hover:bg-orange-700 disabled:bg-gray-200 disabled:text-gray-400"
+        >
+          {disabled ? "…" : "➤"}
+        </button>
       </form>
+      {text.length > MAX_CHARS * 0.8 && (
+        <p className="pr-3 text-right text-xs text-gray-400">
+          {text.length}/{MAX_CHARS}
+        </p>
+      )}
     </div>
   );
 }

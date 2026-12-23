@@ -14,15 +14,18 @@ import AddToCart from "../cart/AddToCart.jsx";
 import CartBar from "../cart/CartBar.jsx";
 import { useCart } from "../cart/useCart.js";
 import DishRow from "./DishRow.jsx";
+import UnavailableDishes from "./UnavailableDishes.jsx";
 
-// Every dish of one restaurant, each marked OK or blocked for this user, with Add buttons.
-// Allergens the user added for this order (on the cart) also count here.
+// One restaurant's menu: the dishes this user can order, with Add buttons, then a closed "Not available for
+// you (N)" section. The server decides what is allowed; allergens added for this order (on the cart) count.
 export default function MenuPage() {
   const { id } = useParams();
   const { cart } = useCart();
   const extras = (cart?.extra_allergens ?? []).join(",");
   const load = useCallback(() => getMenu(id, extras ? extras.split(",") : []), [id, extras]);
   const { loading, data: menu, error } = useApi(load);
+  const orderable = menu?.dishes.filter((d) => d.allowed) ?? [];
+  const unavailable = menu?.dishes.filter((d) => !d.allowed) ?? [];
   const navigate = useNavigate();
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
 
@@ -53,11 +56,18 @@ export default function MenuPage() {
               <Notice kind="warning">This restaurant is in {menu.city}, outside your delivery city.</Notice>
             </div>
           )}
-          <ul className="mt-4 divide-y divide-gray-100">
-            {menu.dishes.map((d) => (
-              <DishRow key={d.id} dish={d} cuisine={menu.cuisine} action={<AddToCart dish={d} />} />
-            ))}
-          </ul>
+          {orderable.length > 0 ? (
+            <ul className="mt-4 divide-y divide-gray-100">
+              {orderable.map((d) => (
+                <DishRow key={d.id} dish={d} cuisine={menu.cuisine} action={<AddToCart dish={d} />} />
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm text-gray-600">
+              {menu.is_open ? "Nothing on this menu fits your diet and allergies." : "This restaurant is closed right now."}
+            </p>
+          )}
+          <UnavailableDishes dishes={unavailable} cuisine={menu.cuisine} />
           <CartBar restaurantId={menu.id} />
         </>
       )}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as chatApi from "../../api/chat.js";
 import { useCart } from "../cart/useCart.js";
+import { ordersChanged } from "../orders/useActiveOrders.js";
 
 let nextKey = 0;
 const key = () => `local-${++nextKey}`;
@@ -51,7 +52,7 @@ export function useChat({ onReply } = {}) {
       const before = pending;
       setPending(null);
       const mine = { key: key(), role: "user", content: text };
-      const reply = { key: key(), role: "assistant", content: "", tools: [], streaming: true };
+      const reply = { key: key(), role: "assistant", content: "", steps: [], streaming: true };
       setMessages((ms) => [...ms, mine, reply]);
       const update = (change) => setMessages((ms) => ms.map((m) => (m.key === reply.key ? change(m) : m)));
       const removeBoth = () => setMessages((ms) => ms.filter((m) => m.key !== mine.key && m.key !== reply.key));
@@ -64,12 +65,11 @@ export function useChat({ onReply } = {}) {
           (type, data) => {
             if (type === "start") started = true;
             else if (type === "text") update((m) => ({ ...m, content: m.content + data.delta }));
-            else if (type === "tool_call") update((m) => ({ ...m, tools: [...m.tools, { ...data, running: true }] }));
-            else if (type === "tool_result")
-              update((m) => ({ ...m, tools: m.tools.map((t) => (t.id === data.id ? data : t)) }));
+            else if (type === "step") update((m) => ({ ...m, steps: [...(m.steps ?? []), data] }));
             else if (type === "cart_updated") refreshCart();
             else if (type === "done") {
               update(() => ({ ...data.message, key: reply.key }));
+              if (data.message?.order) ordersChanged(); // placed or cancelled: the active order bar looks again
               setPending(data.pending ?? null);
               onReplyRef.current?.(data.message, options);
             } else if (type === "error") {

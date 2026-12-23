@@ -23,6 +23,7 @@ from app.core.errors import AppError
 from app.db.models import CartItem, Confirmation, Dish, Order, OrderItem, Profile, Restaurant
 from app.services import cart as carts
 from app.services import catalogue, order_status
+from app.services.geo import distance_km
 
 VALID_MINUTES = 10
 RECONFIRM_ABOVE = 2000
@@ -220,7 +221,15 @@ def _order_view(db: Db, order: Order, now) -> dict:
         "eta_minutes": order.eta_minutes,
         "placed_at": order.placed_at.isoformat(),
         "cancelled_at": order.cancelled_at.isoformat() if order.cancelled_at else None,
+        "map": _map_of(r, order),
     }
+
+
+def _map_of(r: Restaurant, order: Order) -> dict:
+    """Both ends of the delivery, for the order page's drawn map. MCP tools don't pass it on."""
+    start, end = (float(r.lat), float(r.lng)), (float(order.lat), float(order.lng))
+    return {"restaurant": {"lat": start[0], "lng": start[1]}, "delivery": {"lat": end[0], "lng": end[1]},
+            "distance_km": round(distance_km(*start, *end), 1)}
 
 
 def _find_order(db: Db, user_id, order_id, lock: bool = False) -> Order:

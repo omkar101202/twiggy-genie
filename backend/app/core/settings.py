@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 20.0
     llm_daily_spend_cap_usd: float = 2.0  # all users together, per day (India time)
     chat_rate_per_minute: int = 20  # per user
+    # Under each Genie reply in the browser: 1 = short friendly steps on one line, 0 = none.
+    genie_show_steps: int = 1
 
     @property
     def allowed_hosts(self) -> list[str]:

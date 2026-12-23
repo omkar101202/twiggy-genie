@@ -1,7 +1,7 @@
 import { ApiError, NETWORK_ERROR, request } from "./client.js";
 
-// Genie's chat. The reply streams as server-sent events: start, text, tool_call, tool_result,
-// cart_updated, then done or error.
+// Genie's chat. The reply streams as server-sent events: start, text, step (a short friendly step, when
+// GENIE_SHOW_STEPS is on), cart_updated, then done or error. The browser never gets the tool trace.
 
 export const getChat = () => request("/api/chat");
 

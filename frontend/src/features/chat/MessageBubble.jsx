@@ -3,7 +3,7 @@ import OrderCard from "./OrderCard.jsx";
 import PreviewCard from "./PreviewCard.jsx";
 import QuestionButtons from "./QuestionButtons.jsx";
 import { displayText } from "./replyText.js";
-import ToolTrace from "./ToolTrace.jsx";
+import StepLine from "./StepLine.jsx";
 
 function Typing() {
   return (
@@ -19,7 +19,7 @@ function Typing() {
 // `previewCurrent`: this reply's bill is the one waiting for a yes. `orderLive`: its order card follows the order.
 // `questionOpen`: this reply asked the question waiting for an answer, so it shows Yes / No.
 export default function MessageBubble({
-  message, developerView = false, previewCurrent, questionOpen, orderLive, busy, onConfirm, onAnswer, onEdit,
+  message, previewCurrent, questionOpen, orderLive, busy, onConfirm, onAnswer, onEdit,
 }) {
   if (message.role === "user") {
     return (
@@ -55,7 +55,7 @@ export default function MessageBubble({
           />
         )}
         {message.order && <OrderCard key={`${message.order.id}-${orderLive}`} order={message.order} live={orderLive} />}
-        <ToolTrace tools={message.tools} developerView={developerView} />
+        <StepLine steps={message.steps} />
       </div>
     </div>
   );

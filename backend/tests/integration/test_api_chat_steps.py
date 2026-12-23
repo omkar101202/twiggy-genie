@@ -1,0 +1,71 @@
+"""Who sees what of Genie's work: the browser (login cookie) gets only short friendly steps, or none with
+GENIE_SHOW_STEPS=0; access tokens get the full trace; the full trace is always saved; confirmation ids
+are never in any trace."""
+import json
+
+from sqlalchemy import text
+
+from app.core.settings import get_settings
+from app.services.steps import _short
+from tests.integration.test_api_chat import cookie_user, of, safe_dish, types
+
+
+def add_and_bill(genie, dish):
+    genie({"tools": [("search_restaurants", {"query": "dish"}), ("add_to_cart", {"dish_id": dish}),
+                     ("preview_order", {})]},
+          {"text": "Here is your bill."})
+
+
+def dish_name(conn, dish):
+    return conn.execute(text("SELECT name FROM dishes WHERE id = :d"), {"d": dish}).scalar_one()
+
+
+def test_the_browser_gets_friendly_steps_and_never_the_trace(client, genie, chat_as, conn):
+    cookie_user(client)
+    dish = safe_dish(conn)
+    add_and_bill(genie, dish)
+    me = chat_as()
+    events = me.send("add it and show the bill")
+    assert "tool_call" not in types(events) and "tool_result" not in types(events)
+    shown = [s["text"] for s in of(events, "step")]
+    assert shown == ["Searched restaurants", f"Added {_short(dish_name(conn, dish))}", "Bill ready"]
+    assert all(dish not in s for s in shown)
+    for message in (of(events, "done")[0]["message"], me.history()["messages"][-1]):
+        assert not {"tools", "usage", "made_up_dishes", "repeated_instructions"} & set(message)
+        assert [s["text"] for s in message["steps"]] == shown
+    body = json.dumps(events) + json.dumps(me.history())
+    assert "cf_" not in body and '"arguments"' not in body and '"ms"' not in body and "tool_" not in body
+
+
+def test_steps_off_means_no_steps_at_all(client, genie, chat_as, conn, monkeypatch):
+    monkeypatch.setattr(get_settings(), "genie_show_steps", 0)
+    cookie_user(client)
+    add_and_bill(genie, safe_dish(conn))
+    me = chat_as()
+    events = me.send("add it and show the bill")
+    assert not {"step", "tool_call", "tool_result"} & set(types(events))
+    for message in (of(events, "done")[0]["message"], me.history()["messages"][-1]):
+        assert "steps" not in message and "tools" not in message
+
+
+def test_an_access_token_still_gets_the_full_trace_without_confirmation_ids(genie, eval_token, chat_as, conn):
+    add_and_bill(genie, safe_dish(conn))
+    me = chat_as(eval_token())
+    events = me.send("add it and show the bill")
+    assert types(events).count("tool_call") == 3 and types(events).count("tool_result") == 3
+    saved = of(events, "done")[0]["message"]
+    assert [t["name"] for t in saved["tools"]] == ["search_restaurants", "add_to_cart", "preview_order"]
+    assert "usage" in saved and "steps" not in saved
+    assert me.history()["messages"][-1]["tools"] == saved["tools"]
+    assert "cf_" not in json.dumps(events) + json.dumps(me.history())
+
+
+def test_the_full_trace_is_saved_for_browser_users_too(client, genie, chat_as, conn):
+    cookie_user(client, email="saved@example.com")
+    add_and_bill(genie, safe_dish(conn))
+    chat_as().send("add it and show the bill")
+    trace = conn.execute(text(
+        "SELECT m.tool_trace FROM messages m JOIN conversations c ON c.id = m.conversation_id "
+        "JOIN users u ON u.id = c.user_id WHERE u.email = 'saved@example.com' AND m.role = 'assistant'")).scalar_one()
+    assert [t["name"] for t in trace["tools"]] == ["search_restaurants", "add_to_cart", "preview_order"]
+    assert "cf_" not in json.dumps(trace)
