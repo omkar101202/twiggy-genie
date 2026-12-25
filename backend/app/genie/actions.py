@@ -77,17 +77,44 @@ class _Steps:
         return "text", {"delta": text}
 
 
-async def _new_preview(steps: _Steps, lead: str) -> Events:
-    async for e in steps.run("preview_order", {}, {}, "Prepared a new bill"):
+async def _new_preview(steps: _Steps, lead: str, max_total: int | None = None) -> Events:
+    args = {"max_total": max_total} if max_total else {}
+    async for e in steps.run("preview_order", args, args, "Prepared a new bill"):
         yield e
     preview = steps.last
     if preview.ok and preview.secret:
         steps.turn.pending = {"kind": "order", "confirmation_id": preview.secret, "total": preview.data["total"],
                               "level": preview.data["level"]}
         steps.turn.cards["preview"] = preview.data
-        yield steps.say(f"{lead} Here's the current bill (₹{preview.data['total']}): confirm if it looks right.")
+        yield steps.say(f"{lead} Here's the current bill (₹{preview.data['total']}): confirm if it looks right."
+                        .strip())
     else:
         yield steps.say(f"{lead} {preview.message}".strip())
+
+
+def _added(tool: dict) -> bool:
+    args = tool.get("arguments") if isinstance(tool.get("arguments"), dict) else {}
+    return tool.get("name") == "add_to_cart" and bool(tool.get("ok")) and args.get("quantity") != 0
+
+
+def needs_bill(turn: Turn) -> bool:
+    """After a model turn on an order ("order X", "get me X"): a dish was added, no bill was made, and
+    Genie isn't waiting on a question (another restaurant's cart, a swap) or asking one ([ASK])."""
+    return (turn.pending is None and any(_added(t) for t in turn.tools)
+            and not any(t.get("name") == "preview_order" for t in turn.tools) and "[ASK]" not in turn.text)
+
+
+async def bill_after_add(tools: McpToolClient, turn: Turn, max_total: int | None = None) -> Events:
+    """Shows the bill in the same reply as the add, when the model didn't. Nothing is placed: the bill
+    becomes the pending order that only the user's yes places. max_total is a limit the user wrote in this
+    message ("under 300"), so a total above it is refused just as when the model passes it."""
+    steps = _Steps(tools, turn)
+    steps.n = 100  # its own call ids, apart from any code step earlier in the turn
+    texts_before = len(turn.texts)
+    async for e in _new_preview(steps, "", max_total):
+        if e[0] == "text" and texts_before:
+            e = ("text", {"delta": "\n\n" + e[1]["delta"]})  # a new paragraph after Genie's own words
+        yield e
 
 
 async def _place(steps: _Steps, pending: dict) -> Events:
@@ -167,11 +194,12 @@ async def _reorder(steps: _Steps, pending: dict) -> Events:
                              "Added from your past orders"):
         yield e
     out = steps.last
-    if out.ok:
+    if out.ok:  # a chip is an order: show the bill in the same reply
         item = next(i for i in out.data["items"] if i["dish_id"] == pending["dish_id"])
         note = _price_notes([pending], out.data["items"])
-        yield steps.say(f"Added {item['name']} from {out.data['restaurant']['name']} to your cart.{note} "
-                        f"Total ₹{out.data['total']}. Say \"order it\" when you're ready.")
+        async for e in _new_preview(steps, f"Added {item['name']} from {out.data['restaurant']['name']} to your "
+                                           f"cart.{note}"):
+            yield e
     elif out.code == "RESTAURANT_CONFLICT":
         steps.turn.pending = {"kind": "replace_cart", "dish_id": pending["dish_id"], "quantity": 1, "mode": "add",
                               "exclude_allergens": [], "name": pending.get("name")}

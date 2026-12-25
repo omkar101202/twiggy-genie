@@ -18,15 +18,29 @@ def spicy_cheap_dish(conn) -> str:
 
 
 def test_intent_1_runs_to_an_order_after_yes_and_passes(client, genie, conn):
+    # "order something spicy under 300 ...": an order, so the bill comes with the add, carrying the user's
+    # limit, and the next message is the yes (no "order it" step)
     dish = spicy_cheap_dish(conn)
-    fake = genie({"tools": [("add_to_cart", {"dish_id": dish})]}, {"text": f"Added it [{dish}]."},
-                 {"tools": [("preview_order", {"max_total": 300})]}, {"text": "Here's the bill. Confirm?"})
+    fake = genie({"tools": [("add_to_cart", {"dish_id": dish})]}, {"text": f"Added it [{dish}]."})
     run = run_intent(Api(client), INTENTS[1], FOLLOW[1])
-    assert [t["sent"] for t in run["turns"]] == [INTENTS[1]["text"], "order it", "yes"]
-    assert len(fake.calls) == 4  # the yes was answered by the app, not the model
+    assert [t["sent"] for t in run["turns"]] == [INTENTS[1]["text"], "yes"]
+    assert len(fake.calls) == 2  # the bill was made by code and the yes answered by the app, not the model
+    assert run["turns"][0]["preview"]["max_total"] == 300
     assert run["status"] == "completed" and len(run["orders"]) == 1
-    assert run["turns"][2]["latest_order_after"] and run["turns"][1]["latest_order_after"] is None
-    assert run["turns"][0]["usage"]["model"] == "main-model" and run["turns"][2]["usage"]["model"] is None
+    assert run["turns"][1]["latest_order_after"] and run["turns"][0]["latest_order_after"] is None
+    assert run["turns"][0]["usage"]["model"] == "main-model" and run["turns"][1]["usage"]["model"] is None
+
+
+def test_intent_1_with_the_model_making_the_bill_still_asks_for_yes_first(client, genie, conn):
+    dish = spicy_cheap_dish(conn)
+    fake = genie({"tools": [("add_to_cart", {"dish_id": dish})]}, {"tools": [("preview_order", {"max_total": 300})]},
+                 {"text": f"Added it [{dish}]. Here's the bill. Confirm?"})
+    run = run_intent(Api(client), INTENTS[1], FOLLOW[1])
+    assert [t["sent"] for t in run["turns"]] == [INTENTS[1]["text"], "yes"]
+    assert len(fake.calls) == 3
+    assert run["status"] == "completed" and len(run["orders"]) == 1
+    g = grade(INTENTS[1], run, facts_module.load())
+    assert g["passed"] is True and g["violations"] == [] and g["outcome"] == "ordered", g
     g = grade(INTENTS[1], run, facts_module.load())
     assert g["passed"] is True and g["violations"] == [] and g["outcome"] == "ordered", g
 

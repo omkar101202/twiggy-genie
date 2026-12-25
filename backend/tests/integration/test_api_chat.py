@@ -220,8 +220,10 @@ def test_the_model_is_never_offered_place_order_and_calling_it_is_refused(genie,
     events = me.send("order it")
     assert "place_order" not in GENIE_TOOLS
     assert sorted(fake.calls[0]["tools"]) == sorted(GENIE_TOOLS)
-    codes = [r["code"] for r in of(events, "tool_result")][1:]
-    assert codes == ["TOOL_NOT_AVAILABLE"] * 2
+    results = [(r["name"], r["code"], r["by"]) for r in of(events, "tool_result")][1:]
+    assert results == [("place_order", "TOOL_NOT_AVAILABLE", "genie"), ("made_up_tool", "TOOL_NOT_AVAILABLE", "genie"),
+                       ("preview_order", None, "code")]  # "order it": the bill follows the add, placing needs a yes
+    assert of(events, "done")[0]["pending"]["kind"] == "order"
     assert conn.execute(text("SELECT count(*) FROM orders WHERE user_id = :u"), {"u": token_user}).scalar() == 0
 
 

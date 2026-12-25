@@ -8,6 +8,7 @@ import IconButton from "./IconButton.jsx";
 import MessageList from "./MessageList.jsx";
 import { reorderText } from "./OrderAgainChips.jsx";
 import { useChat } from "./useChat.js";
+import { usePhoneChatHeight } from "./usePhoneChatHeight.js";
 import { QUESTION_KINDS } from "./QuestionButtons.jsx";
 import SpeakerToggle from "./voice/SpeakerToggle.jsx";
 import { useSpeechOutput } from "./voice/useSpeechOutput.js";
@@ -30,10 +31,11 @@ export default function ChatPage() {
     return chat.send(text, options);
   }
 
+  usePhoneChatHeight();
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_17rem]">
-      <section className="flex h-[calc(100dvh-9.5rem)] min-h-[26rem] flex-col rounded-2xl bg-gray-50 shadow-sm">
-        <header className="flex items-center justify-between gap-3 rounded-t-2xl border-b border-gray-200 bg-white px-4 py-2.5">
+    <div className="grid gap-5 lg:grid-cols-[1fr_17rem] max-md:flex max-md:min-h-0 max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-0">
+      <section className="flex h-[calc(100dvh-9.5rem)] min-h-[26rem] flex-col rounded-2xl bg-gray-50 shadow-sm max-md:h-auto max-md:min-h-0 max-md:min-w-0 max-md:flex-1 max-md:rounded-none max-md:shadow-none">
+        <header className="flex items-center justify-between gap-3 rounded-t-2xl border-b border-gray-200 bg-white px-4 py-2.5 max-md:rounded-none max-md:px-3 max-md:py-2">
           <div className="min-w-0">
             <h1 className="font-bold text-gray-900">Genie</h1>
             <p className="truncate text-xs text-gray-500">Finds food, fills your cart, and orders only after you say yes.</p>
@@ -45,7 +47,7 @@ export default function ChatPage() {
             </IconButton>
           </div>
         </header>
-        <div className="flex-1 overflow-y-auto px-4 py-4">
+        <div className="flex-1 overflow-y-auto px-4 py-4 max-md:min-h-0 max-md:overflow-x-hidden max-md:px-3 max-md:pb-2">
           {chat.loading ? <Loading text="Loading your conversation…" /> : (
             <MessageList
               messages={chat.messages}
@@ -59,7 +61,9 @@ export default function ChatPage() {
             />
           )}
         </div>
-        <div className="space-y-2 rounded-b-2xl border-t border-gray-200 bg-white px-3 py-2.5">
+        <div className="max-md:relative">
+        <FloatingCartButton />
+        <div className="space-y-2 rounded-b-2xl border-t border-gray-200 bg-white px-3 py-2.5 max-md:rounded-none max-md:px-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:pt-2">
           <ErrorMessage
             error={chat.error && { message: [chat.error.message, chat.error.nextStep].filter(Boolean).join(" ") }}
           />
@@ -72,9 +76,9 @@ export default function ChatPage() {
             placeholder={editing ? "Tell Genie what to change…" : undefined}
           />
         </div>
+        </div>
       </section>
       <CartPanel />
-      <FloatingCartButton />
     </div>
   );
 }

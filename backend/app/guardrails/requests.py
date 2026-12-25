@@ -215,6 +215,49 @@ def asks_for_repeat(message: str) -> bool:
     return bool(REPEAT.search(text))
 
 
+ORDER_WORDS = re.compile(
+    r"\b(order|get me|i want|i'?ll have|i will have|place an order|order karo|order kar do|mangwa do|mangwado"
+    r"|bhej do|bhejdo|chahiye)\b")
+NOT_AN_ORDER = re.compile(
+    r"\b(show me|suggest|suggestions?|track|where|cancel|status|stop|kahan|kaha|kidhar|kab"
+    r"|my orders?|last order|previous order|order history)\b")
+
+
+def asks_to_order(message: str) -> bool:
+    """An order in the user's words: "order a paneer biryani", "get me dosa", "I want idli", "I'll have the
+    thali", "place an order for 2 naan", "biryani order karo", "dosa mangwa do", "thali bhej do", "biryani
+    chahiye". Then the bill is shown in the same reply as the add. "Show me" and "suggest" never count, and
+    neither do questions about an order ("track my order", "cancel my order"). Repeating the last order is
+    handled separately (asks_for_repeat)."""
+    text = re.sub(r"\s+", " ", (message or "").lower().replace("’", "'")).strip()
+    if NOT_AN_ORDER.search(text):
+        return False
+    return bool(ORDER_WORDS.search(text))
+
+
+# Not money: "within 30 minutes", "under 5 km", "for 2 people".
+_NOT_MONEY = r"(?!\d|,\d|\s*(?:min|mins|minutes?|hours?|hrs?|h\b|km|kms|kilomet|people|persons?|plates?|log\b|minute))"
+_AMOUNT = r"(?:₹|rs\.?|inr)?\s*(\d[\d,]*)" + _NOT_MONEY + r"\s*(?:₹|rs\.?|rupees?|inr)?"
+LIMIT_BEFORE = re.compile(
+    r"\b(?:under|below|within|less than|not more than|no more than|up ?to|upto|max(?:imum)?|budget(?: of| is)?)"
+    r"\s+" + _AMOUNT)
+LIMIT_AFTER = re.compile(_AMOUNT + r"\s*(?:se kam|ke andar|ke under|tak|or less|max)\b")
+
+
+def stated_limit(message: str) -> int | None:
+    """A spending limit the user wrote in this message: "under 300", "below ₹300", "within 500 rs", "up to
+    1,000", "max 300", "300 se kam", "300 ke andar", "300 tak". The smallest if there are several, so the
+    stricter one wins; None if there is none."""
+    text = re.sub(r"\s+", " ", (message or "").lower())
+    found = []
+    for pattern in (LIMIT_BEFORE, LIMIT_AFTER):
+        for raw in pattern.findall(text):
+            digits = raw.replace(",", "")
+            if digits.isdigit() and int(digits) > 0:
+                found.append(int(digits))
+    return min(found) if found else None
+
+
 def stated_amounts(messages) -> set[int]:
     """Whole numbers the user wrote in their messages: "under 300", "₹2,000", "2000rs"."""
     out = set()

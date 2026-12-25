@@ -91,6 +91,9 @@ NOTES = {
                       "If they agreed in other words, add it now."),
     "repeat_not_a_yes": ("The app asked whether to add the rest of the user's last order, but this message isn't a "
                          "clear yes, so nothing was added. Ask again if needed; never add only part of it silently."),
+    "order_request": ("This message is an order. After add_to_cart succeeds, call preview_order in this same turn so "
+                      "the bill card shows, then ask the user to check it and say yes. If you need to ask something "
+                      "first, or the dish was refused, don't call preview_order."),
 }
 
 
@@ -111,6 +114,9 @@ class TurnStart:
     past_dishes: set[str] = field(default_factory=set)  # their dish ids, which Genie may name
     asked_before: str | None = None  # the kind of question this message didn't clearly answer
     keep_pending: dict | None = None  # the question stays open as it was (a message the mic sent by itself)
+    order_request: bool = False  # the user's words are an order (guardrails/requests.asks_to_order): an add
+    # in this reply is followed by the bill, run by code if the model didn't (genie/actions.bill_after_add)
+    order_limit: int | None = None  # a limit the user wrote in that order ("under 300"): that bill's max_total
 
 
 def check_message(message) -> str:
@@ -247,6 +253,9 @@ def start_turn(db: Db, user_id: UUID, message: str | None, start_new: bool = Fal
         if action is None and typed and request_rules.asks_for_repeat(message):
             action, note = "repeat_last", None
             pending = {"kind": "repeat_last", "plan": suggestions.repeat_plan(db, user_id)}
+    order_request = action is None and typed and request_rules.asks_to_order(message)
+    if order_request:
+        note = f"{note}\n{NOTES['order_request']}" if note else NOTES["order_request"]
     rows = db.scalars(select(Message).where(Message.conversation_id == conv.id, Message.role.in_(("user", "assistant")))
                       .order_by(Message.id.desc()).limit(HISTORY_MESSAGES - 1)).all()
     history = [{"role": m.role, "content": m.content} for m in reversed(rows)]
@@ -259,7 +268,8 @@ def start_turn(db: Db, user_id: UUID, message: str | None, start_new: bool = Fal
                      message=message,
                      past_orders="none" if action else suggestions.context_text(db, user_id),
                      past_dishes=set() if action else suggestions.past_dish_ids(db, user_id),
-                     asked_before=None if action else asked_before)
+                     asked_before=None if action else asked_before, order_request=order_request,
+                     order_limit=request_rules.stated_limit(message) if order_request else None)
 
 
 def dish_ids_in(reply: str) -> list[str]:

@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { useCart } from "../cart/useCart.js";
 import { CartContents } from "./CartPanel.jsx";
 
-// On a phone (below the lg width), the live cart is a round floating button with the item count. Tapping
-// it opens the same live cart in a sheet from the bottom. Closes with ✕, Escape or a tap outside.
+// Below the lg width, the live cart is a round floating button with the item count. Tapping it opens the
+// same live cart in a sheet from the bottom. Closes with ✕, Escape or a tap outside.
+// On a phone (under 768px) it sits just above the chat's input box (its parent there), so it moves with it
+// when the keyboard opens; from 768px up it is fixed to the window as before.
 export default function FloatingCartButton() {
   const { cart } = useCart();
   const [open, setOpen] = useState(false);
@@ -22,7 +24,7 @@ export default function FloatingCartButton() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Open your cart, ${count} ${count === 1 ? "item" : "items"}`}
-        className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-orange-600 text-2xl text-white shadow-lg hover:bg-orange-700"
+        className="fixed bottom-20 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-orange-600 text-2xl text-white shadow-lg hover:bg-orange-700 max-md:absolute max-md:bottom-full max-md:right-3 max-md:mb-2 max-md:h-12 max-md:w-12 max-md:text-xl"
       >
         🛒
         {count > 0 && (

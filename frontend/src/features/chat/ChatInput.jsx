@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import MicButton from "./voice/MicButton.jsx";
 import MicHint, { useMicHint } from "./voice/MicHint.jsx";
 import { useSpeechInput } from "./voice/useSpeechInput.js";
+import { useIsPhone } from "./usePhoneChatHeight.js";
 
 export const MAX_CHARS = 1000; // the server refuses longer messages
 const DEFAULT_PLACEHOLDER = "Ask Genie, e.g. “something spicy under ₹300”";
+const PHONE_PLACEHOLDER = "Ask Genie…"; // the long one wraps and is cut off on a phone
 const AUTO_SEND_SECONDS = 2;
 
 // One rounded box: 🎤 inside on the left, the round send button inside on the right.
@@ -16,8 +18,10 @@ const AUTO_SEND_SECONDS = 2;
 // onSend(message, { byVoice, voiceAuto }): byVoice when the mic wrote it, so its reply is read aloud.
 // onListen: the mic started (any reply being read aloud stops).
 export default function ChatInput({
-  onSend, onListen, disabled, holdVoice = false, placeholder = DEFAULT_PLACEHOLDER, focusSignal = 0,
+  onSend, onListen, disabled, holdVoice = false, placeholder, focusSignal = 0,
 }) {
+  const phone = useIsPhone();
+  const hintText = placeholder ?? (phone ? PHONE_PLACEHOLDER : DEFAULT_PLACEHOLDER);
   const [text, setText] = useState("");
   const [countdown, setCountdown] = useState(null); // seconds left before the mic's text is sent
   const box = useRef(null);
@@ -126,9 +130,9 @@ export default function ChatInput({
             }}
             maxLength={MAX_CHARS}
             rows={rows}
-            placeholder={mic.listening ? "Listening…" : placeholder}
+            placeholder={mic.listening ? "Listening…" : hintText}
             aria-label="Message to Genie"
-            className="block max-h-40 w-full resize-none bg-transparent px-2 py-2 text-sm focus:outline-none"
+            className="block max-h-40 w-full resize-none bg-transparent px-2 py-2 text-sm focus:outline-none max-md:max-h-28 max-md:text-base"
           />
         </div>
         <button

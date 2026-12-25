@@ -60,7 +60,8 @@ export default function MessageList({
           onEdit={onEdit}
         />
       ))}
-      <div ref={end} />
+      {/* On a phone the cart button floats above the input: keep the last reply clear of it. */}
+      <div ref={end} className="max-md:h-16" />
     </div>
   );
 }

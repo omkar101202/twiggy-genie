@@ -46,6 +46,9 @@ async def _events(app, llm, tools: McpToolClient, start: chat.TurnStart, message
                   cart_dishes={i["dish_id"] for i in start.cart["items"]}, dish_name=dish_name)
     async for e in run_turn(llm, tools, specs, messages, turn, rules):
         yield e
+    if start.order_request and actions.needs_bill(turn):  # "order X": the bill comes in the same reply
+        async for e in actions.bill_after_add(tools, turn, start.order_limit):
+            yield e
 
 
 async def _for_browser(app, event: str, data: dict) -> tuple[str, dict] | None:

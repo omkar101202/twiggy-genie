@@ -142,10 +142,18 @@ def test_a_chip_shows_a_sentence_without_the_id_and_adds_the_dish_without_the_mo
     history = chat.history()["messages"]
     assert history[-2]["content"] == f"Order {a['name']} from {rname} again"
     assert a["id"] not in history[-2]["content"] and "D9999" not in history[-2]["content"]
-    assert fake.calls == [] and tools(conn, "chip@example.com") == [("add_to_cart", "code", True)]
+    assert fake.calls == [] and tools(conn, "chip@example.com") == [("add_to_cart", "code", True),
+                                                                    ("preview_order", "code", True)]
     assert trace(conn, "chip@example.com")[0]["summary"] == "Added from your past orders"
     assert "tools" not in saved["message"]
     assert [i["dish_id"] for i in chat.cart()["items"]] == [a["id"]]
+    # a chip is an order: the bill comes in the same reply, and only a yes places it
+    assert saved["pending"]["kind"] == "order" and saved["message"]["preview"]["total"] == a["price"]
+    assert saved["message"]["content"] == (f"Added {a['name']} from {rname} to your cart. Here's the current bill "
+                                           f"(₹{a['price']}): confirm if it looks right.")
+    assert [s["text"] for s in saved["message"]["steps"]][-1] == "Bill ready"
+    assert conn.execute(text("SELECT count(*) FROM orders o JOIN users u ON u.id = o.user_id "
+                             "WHERE u.email = 'chip@example.com'")).scalar_one() == 1  # only the earlier order
 
 
 def test_a_chip_for_a_dish_not_in_the_users_orders_is_refused(client, conn, genie):
