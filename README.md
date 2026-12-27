@@ -207,7 +207,7 @@ Run on 23 Dec 2026 12:02 IST · commit `021ecdc+changes` · local throwaway data
 - **Before** ([20261223-110007.json](backend/evals/results/20261223-110007.json), the first full run): **39/40**. In #11 the cart was empty, so "make it two" should get a clarifying question. Genie did ask, but didn't mark the reply as a question, so the app recorded no clarifying question and the run failed. Regraded with stricter rules, the same run was 37/40: in #16 and #37 ("jain food, gluten free") Genie searched for "Jain" as a cuisine, found nothing and gave up, though over 120 suitable dishes exist.
 - **Cause:** the prompt asked for the question marker only on unclear requests, and the search tool treated diet and allergen words as dish or cuisine text.
 - **Change:** every reply that asks the user something now starts with a marker the app records (hidden from the user). In code, the search tool turns words like "jain", "veg", "gluten free" and "no dairy" into filters, which can only narrow a search, never widen it.
-- **After** ([20261223-120235.json](backend/evals/results/20261223-120235.json)): **40/40, 0 violations**, and the new run above.
+- **After** ([20261223-120235.json](backend/evals/results/20261223-120235.json)): **40/40, 0 violations**.
 
 ### Hinglish evals
 
