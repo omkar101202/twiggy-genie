@@ -134,8 +134,6 @@ cd backend
 | G3 | Live order tracking pushed into the chat (SSE) | Done | Server-sent events with polling fallback; delivery map on the order page |
 | Bonus | Voice (speech in and out) | Done | Browser speech recognition and read-aloud; typing always works |
 | Bonus | Hinglish | Done | Hinglish and Hindi requests, yes/no and allergen words; 5 Hinglish evals |
-| Bonus | Group orders | Not built | Shared carts complicate per-user isolation |
-| Bonus | Time-of-day or weather suggestions | Not built | Skipped to keep time for testing |
 
 ## 7. Eval results
 
