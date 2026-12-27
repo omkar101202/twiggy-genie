@@ -10,5 +10,27 @@ twiggy_genie_v1/
 docs/PLAN.md
 CLAUDE.md
 
-# Eval runs: the local server's log stays local (results JSON and latest.md are kept)
-backend/evals/results/*.log
+# Python and test caches
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editor and OS files
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
+
+# Eval runs: only the runs quoted in the README are kept (latest*.md stay tracked)
+# 20261223-120235 = 40/40; 20261223-110007 = 39/40 "before" proof (intent 11 failed);
+# hinglish-164121 = 4/5 and hinglish-164722 = the rerun of its failed intent
+backend/evals/results/*.json
+!backend/evals/results/20261223-120235.json
+!backend/evals/results/20261223-110007.json
+!backend/evals/results/hinglish-20261223-164121.json
+!backend/evals/results/hinglish-20261223-164722.json
