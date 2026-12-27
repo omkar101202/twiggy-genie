@@ -12,6 +12,8 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.errors import error_body
+from app.core.settings import get_settings
+from app.genie.mcp_client import INTERNAL_HOST
 from app.mcp_server.db import session
 from app.services import tokens
 
@@ -25,6 +27,58 @@ def _bearer(scope: Scope) -> str | None:
             scheme, _, raw = value.decode("latin-1").partition(" ")
             return raw.strip() if scheme.lower() == "bearer" and raw.strip() else None
     return None
+
+
+def _header(scope: Scope, name: bytes) -> str | None:
+    for key, value in scope.get("headers", []):
+        if key == name:
+            return value.decode("latin-1")
+    return None
+
+
+VERCEL_SUFFIX = ".vercel.app"  # Vercel's own addresses for this project (live domain, deployment URLs)
+
+
+def _clean_entry(entry: str) -> str:
+    """An MCP_ALLOWED_HOSTS entry as a bare host: "https://x.vercel.app/" and "x.vercel.app" are the same."""
+    entry = entry.strip().strip("\"'").lower()
+    entry = entry.split("://", 1)[-1]
+    return entry.split("/", 1)[0]
+
+
+def _host_allowed(host: str, allowed: list[str]) -> bool:
+    """Exact match, or "name:*" for any port (case-insensitive), or one of Vercel's own addresses."""
+    host = host.lower()
+    entries = {_clean_entry(a) for a in allowed}
+    base, colon, port = host.rpartition(":")
+    if host in entries or bool(colon and port.isdigit() and f"{base}:*" in entries):
+        return True
+    name = base if colon and port.isdigit() else host
+    return name.endswith(VERCEL_SUFFIX) and len(name) > len(VERCEL_SUFFIX)
+
+
+def seen_hosts(scope: Scope) -> list[str]:
+    """X-Forwarded-Host (first value, the address the client used behind Vercel's proxy), then Host."""
+    forwarded = (_header(scope, b"x-forwarded-host") or "").split(",")[0].strip()
+    return [h for h in (forwarded, (_header(scope, b"host") or "").strip()) if h]
+
+
+def public_host(scope: Scope, allowed: list[str]) -> str | None:
+    """The address the client used, if it is allowed, else None.
+
+    Allowed: an entry of MCP_ALLOWED_HOSTS (written with or without https:// and a final /), with any port
+    for "name:*" entries, or one of Vercel's own *.vercel.app addresses. Behind Vercel's proxy the Host the
+    app sees may differ from the public domain, so X-Forwarded-Host is tried first. Only checked after a
+    valid bearer token, which is what protects /mcp; anything else gets 421."""
+    for candidate in seen_hosts(scope):
+        if _host_allowed(candidate, allowed):
+            return candidate
+    return None
+
+
+def _with_host(scope: Scope, host: str) -> Scope:
+    headers = [(k, v) for k, v in scope.get("headers", []) if k != b"host"]
+    return {**scope, "headers": [(b"host", host.encode("latin-1")), *headers]}
 
 
 def _unauthorised(code: str, message: str) -> JSONResponse:
@@ -60,4 +114,16 @@ class RequireToken:
                 scope, receive, send)
             return
         scope[USER_KEY] = user_id
+        # Only after a valid token. Genie's in-process calls use INTERNAL_HOST and pass the SDK check as before.
+        if _header(scope, b"host") != INTERNAL_HOST:
+            if public_host(scope, get_settings().allowed_hosts) is None:
+                seen = " / ".join(h[:100] for h in seen_hosts(scope)) or "none"
+                log.warning("MCP refused host: %s", seen)
+                await JSONResponse(error_body(
+                    "HOST_NOT_ALLOWED", f"This address is not allowed for MCP (host seen: {seen}).",
+                    "Use the site's own address, or add it to MCP_ALLOWED_HOSTS."), status_code=421)(
+                    scope, receive, send)
+                return
+            # This app has decided the address is fine; tell the SDK's own Host check so.
+            scope = _with_host(scope, INTERNAL_HOST)
         await self.inner(scope, receive, send)

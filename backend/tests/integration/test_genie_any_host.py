@@ -31,6 +31,23 @@ def test_an_outside_client_on_that_address_is_still_refused(only_the_live_domain
     assert r.status_code == 200 and len(r.json()["result"]["tools"]) == 8
 
 
+def test_behind_a_proxy_the_forwarded_live_domain_is_accepted(only_the_live_domain, client, eval_token):
+    # Vercel: the function may see another Host; the domain the client used is in X-Forwarded-Host.
+    r = McpClient(client, eval_token()).post("tools/list", headers={"X-Forwarded-Host": "twiggy-genie.vercel.app"})
+    assert r.status_code == 200 and len(r.json()["result"]["tools"]) == 8
+
+
+def test_a_forwarded_host_not_in_the_list_is_still_refused(only_the_live_domain, client, eval_token):
+    assert McpClient(client, eval_token()).post("tools/list", headers={"X-Forwarded-Host": "evil.example"}
+                                                ).status_code == 421
+
+
+def test_a_forwarded_live_domain_without_a_valid_token_is_401(only_the_live_domain, client):
+    r = McpClient(client, "twt_not_a_real_token").post("tools/list",
+                                                       headers={"X-Forwarded-Host": "twiggy-genie.vercel.app"})
+    assert r.status_code == 401
+
+
 def test_the_internal_address_still_needs_a_valid_token(only_the_live_domain, client):
     r = McpClient(client, "twt_not_a_real_token").post("tools/list", headers={"Host": INTERNAL_HOST})
     assert r.status_code == 401
